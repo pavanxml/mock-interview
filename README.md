@@ -19,6 +19,10 @@ Start with `npm run dev` on port 4028 or `npm run build` and `npm start`. Check 
 4. After the session the interviewer submits feedback. The student can download the report and leave a review. Notifications are in-app. Users can change passwords under Account.
 5. Bookings default to free. Leave live payment collection off on non-commercial hosting. Before accepting payments, arrange commercial hosting, publish the business terms, refund process and privacy notice, and verify the payment address and bank workflow.
 
+## Account recovery
+
+Save the private recovery code displayed after registration or a successful reset in a password manager. The server stores a digest and never displays the existing code again. A user with a valid session and current password can replace the code in **Account → Account recovery**. To reset, select the matching account role and use **Forgot password?** with the account email, saved code and new password. A successful reset signs out all sessions and issues a replacement code. Recovery uses no email or third-party sender. Lost passwords cannot be reset without the saved code. The initial admin setup secret cannot be used for password recovery.
+
 ## Verification
 
 Run `npm run type-check`, `npm run lint`, `npm run build` and `npm audit --omit=dev`. To exercise `node --env-file=.env.local tests/flows.mjs`, point the app and test at an empty disposable PostgreSQL database on 127.0.0.1 port 55471, set TEST_LOCAL_TOKEN to the local setup secret, and run the server on 127.0.0.1 port 4028. The test inserts synthetic accounts and modifies test interview dates. Never point the test rig at production.

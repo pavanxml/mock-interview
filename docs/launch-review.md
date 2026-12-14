@@ -14,6 +14,12 @@
 | Medium | Usability | Duplicate sign-up links, interviewer sign-in hidden behind registration, clipped fields on phones and excess whitespace. | Unified login, full-width workspaces, compact booking cards, role navigation, mobile menu, light and dark themes and IBM Plex Sans. |
 | Medium | Build | TypeScript and lint failures were ignored. | Build checks are enabled. Dependencies are locked. |
 
+## December update
+
+- Sign-in, registration and all three workspaces share a navy and cyan theme with IBM Plex Sans. Booking status filters, search and profile search use only records available to the signed-in role.
+- Recovery uses a private one-time code issued during registration or reset. Users who know their current password can replace the code in Account. No personal Gmail connection or email delivery is used by the app.
+- Browser checks covered login at 320, 375 and 1366 pixels wide, mobile navigation, search, status filtering and all three roles with local test accounts.
+
 ## Before commercial rollout
 
 - Complete the one-time admin setup and approve real interviewers. Until then, the booking screen intentionally has no available interviewers.

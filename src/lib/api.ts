@@ -1,5 +1,5 @@
 import { type Summary } from './model';
-export async function request(path: string, data?: object): Promise<Summary> {
+export async function request<T = Summary>(path: string, data?: object): Promise<T> {
   const result = await fetch('/api/v1/' + path, {
     cache: 'no-store',
     signal: AbortSignal.timeout(25000),

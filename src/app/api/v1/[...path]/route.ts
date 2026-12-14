@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { transaction, Problem, ensure } from '@/lib/database';
-import { current, cookieName, hash, limit } from '@/lib/session';
-import { login, register, account } from '@/lib/accounts';
+import { current, cookieName, hash, limit, verify } from '@/lib/session';
+import { login, register, account, resetPassword, newRecoveryCode } from '@/lib/accounts';
 import { book, updateBooking, summary } from '@/lib/bookings';
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
@@ -55,11 +55,11 @@ async function handle(req: NextRequest, ctx: Context) {
     ensure(Number(req.headers.get('content-length') || 0) <= 3000000, 'File too large.', 413);
     const body = await req.json().catch(() => null);
     ensure(body && typeof body === 'object', 'Invalid request.');
-    if (['login', 'register', 'password', 'settings'].includes(op)) {
+    if (['login', 'register', 'password', 'settings', 'reset', 'recovery-code'].includes(op)) {
       const ip = req.headers.get('x-real-ip') || 'local';
       await limit(op + ':' + ip, op === 'register' ? 16 : 50);
-      if (op === 'login' && typeof body.email === 'string')
-        await limit('email:' + body.email.trim().toLowerCase(), 10);
+      if ((op === 'login' || op === 'reset') && typeof body.email === 'string')
+        await limit(op + ':email:' + body.email.trim().toLowerCase(), 10);
     }
     return await transaction(async (db) => {
       if (op === 'login' || op === 'logout') {
@@ -71,16 +71,25 @@ async function handle(req: NextRequest, ctx: Context) {
           sameSite: 'lax',
           httpOnly: true,
           secure: !!process.env.VERCEL || req.nextUrl.protocol === 'https:',
-          maxAge: value ? 43200 : 0,
+          ...(value ? (body.remember === true ? { maxAge: 43200 } : {}) : { maxAge: 0 }),
         });
         return res;
       }
       if (op === 'register') {
-        await register(db, body);
-        return json({ success: true }, 201);
+        const recoveryCode = await register(db, body);
+        return json({ success: true, recoveryCode }, 201);
       }
+      if (op === 'reset') return json({ recoveryCode: await resetPassword(db, body) });
       const u = await current(db, token);
       ensure(u, 'Sign in again to continue.', 401);
+      if (op === 'recovery-code') {
+        const password = z.string().min(1).max(160).parse(body.current);
+        const row = (
+          await db.query('SELECT password FROM rock_users WHERE id=$1 FOR UPDATE', [u.id])
+        ).rows[0];
+        ensure(await verify(password, row.password), 'Check your current password.');
+        return json({ recoveryCode: await newRecoveryCode(db, u.id) });
+      }
       if (op === 'book') await book(db, u, body);
       else if (op === 'booking') await updateBooking(db, u, body);
       else await account(db, u, op, body, token);

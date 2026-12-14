@@ -50,7 +50,7 @@ export function Email() {
           type="email"
           required
           maxLength={254}
-          placeholder="you@example.com"
+          placeholder="Enter your email"
           autoComplete="username"
         />
       </div>

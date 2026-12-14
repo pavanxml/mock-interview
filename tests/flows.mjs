@@ -29,6 +29,7 @@ async function run(who, path, body, status = 200) {
   const cookie = r.headers.get('set-cookie');
   if (cookie) {
     assert.match(cookie, /HttpOnly/i);
+    if (path === 'login') assert.equal(cookie.includes('Max-Age=43200'), body.remember === true);
     accounts[who] = cookie.split(';')[0];
   }
   return data;
@@ -63,7 +64,9 @@ try {
   else throw Error('Use an empty disposable test database');
   await run('a', 'login', admin);
   await run('', 'register', admin, 409);
-  for (const p of [student, other, mentor]) await run('', 'register', p, 201);
+  for (const p of [student, mentor]) await run('', 'register', p, 201);
+  const issued = await run('', 'register', other, 201);
+  assert.equal(issued.recoveryCode.length, 39);
   await run('', 'register', student, 409);
   await run('', 'login', { ...student, password: 'wrong' }, 401);
   await run('s', 'login', student);
@@ -138,6 +141,24 @@ try {
   assert(confirmed.paid && confirmed.meeting === accept.meeting);
   await run('s', 'notifications', {});
   assert((await run('s', 'overview')).notices.every((n) => n.seen));
+  const replacement = randomBytes(16).toString('hex');
+  const data = { ...other, password: replacement, code: issued.recoveryCode };
+  await run('', 'reset', { ...data, email: student.email }, 400);
+  await run('', 'reset', { ...data, role: 'admin' }, 400);
+  const reset = await run('', 'reset', data);
+  assert.notEqual(reset.recoveryCode, data.code);
+  await run('o', 'overview', null, 401);
+  await run('', 'reset', data, 400);
+  await run('', 'login', other, 401);
+  await run('o', 'login', { ...data, remember: true });
+  await run('o', 'recovery-code', { current: 'wrong' }, 400);
+  const next = await run('o', 'recovery-code', { current: replacement });
+  assert.notEqual(reset.recoveryCode, next.recoveryCode);
+  await run('', 'reset', { ...data, code: reset.recoveryCode }, 400);
+  console.log(
+    'PASS recovery, account and role isolation, single-use codes, session invalidation and replacement'
+  );
+  await run('', 'reset', { ...data, code: '00000000' }, 400);
   const session = accounts.s;
   await run('s', 'logout', {});
   accounts.s = session;

@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-sans/latin-600.css';
 import '@fontsource/ibm-plex-sans/latin-700.css';
 import '../styles/tailwind.css';
 import '../styles/rock.css';
+import '../styles/access.css';
 import { Toaster } from 'sonner';
 export const metadata: Metadata = {
   title: 'Rock Interviews | Live mock interviews',

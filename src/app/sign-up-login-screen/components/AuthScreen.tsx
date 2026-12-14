@@ -2,6 +2,8 @@
 import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
+  Sparkles,
+  Check,
   ArrowLeft,
   BriefcaseBusiness,
   GraduationCap,
@@ -14,7 +16,7 @@ import { type Role, homes, topics } from '@/lib/model';
 import { Email, Password, Details, Availability, availability } from '@/components/Fields';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import Brand from '@/components/Brand';
-import Image from 'next/image';
+import { RecoveryCode } from '@/components/Recovery';
 const roles = [
   { id: 'student', name: 'Student', Icon: GraduationCap },
   { id: 'interviewer', name: 'Interviewer', Icon: BriefcaseBusiness },
@@ -25,14 +27,16 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
     [signup, setSignup] = useState(setup),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [done, setDone] = useState(false);
+    [recoveryCode, setCode] = useState(''),
+    [reset, setReset] = useState(false);
   const student = role === 'student',
     admin = role === 'admin';
-  function change(next: Role, create = false) {
+  function change(next: Role, create = false, recovery = false) {
     setError('');
     setRole(next);
     setSignup(create);
-    setDone(false);
+    setCode('');
+    setReset(recovery);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -42,23 +46,39 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
     setError('');
     setBusy(true);
     try {
-      if (signup) {
+      if (signup || reset) {
         if (f.get('password') !== f.get('confirm')) throw new Error('Passwords must match.');
         const data = Object.fromEntries(f.entries());
         delete data.confirm;
-        if (role === 'interviewer' && !f.getAll('topics').length)
+        if (signup && role === 'interviewer' && !f.getAll('topics').length)
           throw new Error('Select at least one interview topic.');
-        await request('register', {
-          ...data,
-          role,
-          resume: await pdf(f.get('resume')),
-          ...(role === 'interviewer' ? { topics: f.getAll('topics'), ...availability(f) } : {}),
-        });
-        setDone(true);
+        const result = await request<{ recoveryCode: string }>(
+          reset ? 'reset' : 'register',
+          reset
+            ? { ...data, role }
+            : {
+                ...data,
+                role,
+                resume: await pdf(f.get('resume')),
+                ...(role === 'interviewer'
+                  ? { topics: f.getAll('topics'), ...availability(f) }
+                  : {}),
+              }
+        );
+        setCode(result.recoveryCode);
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else {
-        await request('login', { email: f.get('email'), password: f.get('password'), role });
-        localStorage.removeItem('interviewhub_auth');
+        await request('login', {
+          email: f.get('email'),
+          password: f.get('password'),
+          remember: f.has('remember'),
+          role,
+        });
+        try {
+          localStorage.removeItem('interviewhub_auth');
+        } catch {
+          /* Storage can be restricted. */
+        }
         location.replace(homes[role]);
         return;
       }
@@ -69,76 +89,105 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
   }
   return (
     <main className="auth">
-      <aside className="splash">
+      <aside className="splash" aria-label="About Rock Interviews">
         <Brand />
         <div className="pitch">
-          <h1>
-            Practice today.
-            <br />
-            <em>Own the interview.</em>
-          </h1>
+          <span className="eyebrow">
+            <Sparkles size={18} />
+            Live mock interviews
+          </span>
           <p>
-            Meet one-on-one with industry professionals and learn what to improve with personal
-            feedback.
+            Prepare. Practice.
+            <br />
+            <em>
+              Get hired.
+              <svg aria-hidden="true" viewBox="0 0 200 16" fill="currentColor">
+                <path d="M3 11Q95 -7 198 8Q109 4 9 15Q-3 16 3 11Z" />
+              </svg>
+            </em>
           </p>
-          <Image priority src="/interview.svg" alt="" width={540} height={345} />
-        </div>
-        <div className="splash-foot">
-          Rock Interviews <span /> One-on-one mock interviews
+          <div className="intro">
+            Meet an interviewer one-on-one and get personal feedback on your answers.
+          </div>
+          <ul>
+            {[
+              'Choose your interview topic',
+              'Book a time that works for you',
+              'Review your scores and feedback',
+            ].map((line) => (
+              <li key={line}>
+                <Check strokeWidth={3} />
+                {line}
+              </li>
+            ))}
+          </ul>
         </div>
       </aside>
       <section className="entry">
-        <header>
-          <div className="mobile-brand">
-            <Brand />
-          </div>
-          <ThemeToggle />
-        </header>
         <div className={'auth-panel' + (signup ? ' create' : '')}>
-          {done ? (
+          <header>
+            <Brand />
+            <ThemeToggle />
+          </header>
+          {recoveryCode ? (
             <div className="stack">
               <CheckCircle2 className="text-primary" size={42} />
-              <h2>{role === 'interviewer' ? 'Application received' : 'Account created'}</h2>
+              <h1>
+                {reset
+                  ? 'Password reset'
+                  : role === 'interviewer'
+                    ? 'Application received'
+                    : 'Account created'}
+              </h1>
               <p>
-                {role === 'interviewer'
+                {!reset && role === 'interviewer'
                   ? 'An admin will review your application. You can sign in once approved.'
                   : 'Sign in with your new password to get started.'}
               </p>
+              <RecoveryCode code={recoveryCode} />
               <button className="primary" onClick={() => change(role)}>
                 Back to sign in <ArrowRight size={18} />
               </button>
             </div>
           ) : (
             <>
-              {signup ? (
+              {signup || reset ? (
                 <>
-                  <button className="text-link mb-5" onClick={() => change(role)} disabled={busy}>
+                  <button className="text-link mb-3" onClick={() => change(role)} disabled={busy}>
                     <ArrowLeft size={16} /> Back to sign in
                   </button>
-                  <h2>
-                    {admin
-                      ? 'Set up administrator'
-                      : student
-                        ? 'Create student account'
-                        : 'Apply as an interviewer'}
-                  </h2>
+                  <h1>
+                    {reset
+                      ? 'Reset your password'
+                      : admin
+                        ? 'Set up administrator'
+                        : student
+                          ? 'Create student account'
+                          : 'Apply as an interviewer'}
+                  </h1>
                   <p>
-                    {admin
-                      ? 'Use your one-time setup code.'
-                      : student
-                        ? 'Tell us a little about yourself.'
-                        : 'Share your experience and availability for review.'}
+                    {reset
+                      ? 'Enter the private code you saved for your ' +
+                        role +
+                        ' account. You can replace it under Account if you still know your password.'
+                      : admin
+                        ? 'Use your one-time setup code.'
+                        : student
+                          ? 'Tell us a little about yourself.'
+                          : 'Share your experience and availability for review.'}
                   </p>
                 </>
               ) : (
                 <>
-                  <h2>Welcome back</h2>
+                  <h1>
+                    Welcome back <span aria-hidden="true">👋</span>
+                  </h1>
                   <p>
                     {student
-                      ? 'Sign in to book and manage your interviews.'
+                      ? 'Log in to continue your interview practice.'
                       : admin
-                        ? 'Sign in to manage Rock Interviews.'
-                        : 'Sign in to manage requests and give feedback.'}
+                        ? 'Log in to your admin workspace.'
+                        : 'Log in to your interviewer workspace.'}
                   </p>
                   <div className="roles" role="group" aria-label="Sign in as">
                     {roles.map(({ id, name, Icon }) => (
@@ -156,7 +205,17 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                   </div>
                 </>
               )}
-              <form key={role + String(signup)} onSubmit={submit} className="stack">
+              <form
+                key={role + String(signup) + String(reset)}
+                onSubmit={submit}
+                className={
+                  signup && !admin
+                    ? 'stack registration'
+                    : !reset && !signup
+                      ? 'stack signin'
+                      : 'stack'
+                }
+              >
                 <Email />
                 {signup &&
                   (admin ? (
@@ -226,8 +285,37 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                     <Availability />
                   </>
                 )}
-                <Password create={signup} />
-                {signup && <Password create name="confirm" label="Confirm password" />}
+                {reset && (
+                  <label>
+                    Recovery code
+                    <input
+                      name="code"
+                      type="password"
+                      autoComplete="off"
+                      placeholder="Enter your saved code"
+                      required
+                      maxLength={80}
+                    />
+                  </label>
+                )}
+                <Password create={signup || reset} label={reset ? 'New password' : 'Password'} />
+                {(signup || reset) && <Password create name="confirm" label="Confirm password" />}
+                {!signup && !reset && (
+                  <div className="login-options between">
+                    <label title="Stay signed in for up to 12 hours">
+                      <input name="remember" type="checkbox" />
+                      Remember me
+                    </label>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="text-link"
+                      onClick={() => change(role, false, true)}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
                 {error && (
                   <div className="error" role="alert">
                     {error}
@@ -242,21 +330,23 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                         ? role === 'interviewer'
                           ? 'Submit application'
                           : 'Create account'
-                        : 'Sign in'}
+                        : reset
+                          ? 'Reset password'
+                          : 'Log in'}
                       <ArrowRight size={18} />
                     </>
                   )}
                 </button>
               </form>
-              {!signup && !admin && (
+              {!reset && !signup && !admin && (
                 <div className="signup">
                   {student ? 'New to Rock Interviews?' : 'Want to interview students?'}{' '}
                   <button disabled={busy} className="text-link" onClick={() => change(role, true)}>
-                    {student ? 'Create account' : 'Apply now'}
+                    {student ? 'Create an account' : 'Apply now'}
                   </button>
                 </div>
               )}
-              {!signup && admin && (
+              {!reset && !signup && admin && (
                 <div className="signup">
                   <ShieldCheck size={16} /> Restricted to administrators
                 </div>

@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import {
   Bell,
+  Search,
   LogOut,
   RefreshCw,
   Plus,
@@ -30,11 +31,20 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { request, pdf } from '@/lib/api';
-import { homes, type Role, type Person, type Summary, dateLabel, money } from '@/lib/model';
+import {
+  homes,
+  type Role,
+  type Person,
+  type Summary,
+  dateLabel,
+  money,
+  statusLabels,
+} from '@/lib/model';
 import { Availability, availability, Details, Password } from './Fields';
 import { type Act, Empty, Interview, Scheduler } from './Booking';
 import ThemeToggle from './ui/ThemeToggle';
 import Brand from './Brand';
+import { RecoverySettings } from './Recovery';
 
 const labels: Record<string, string> = {
   overview: 'Overview',
@@ -198,6 +208,7 @@ function Account({ user, act }: { user: Person; act: Act }) {
         <Password name="confirm" create label="Confirm password" />
         <button className="secondary">Change password</button>
       </form>
+      <RecoverySettings />
     </div>
   );
 }
@@ -283,8 +294,74 @@ function Payments({ data, act }: { data: Summary; act: Act }) {
     </form>
   );
 }
+function ListTools({
+  placeholder,
+  query,
+  changeQuery,
+  matches,
+  total,
+  filter,
+}: {
+  placeholder: string;
+  query: string;
+  changeQuery: (text: string) => void;
+  matches: number;
+  total: number;
+  filter?: { states: string[]; selected: string; select: (status: string) => void };
+}) {
+  const filtering = query || filter?.selected;
+  return (
+    <div className="toolbar">
+      <div className="with-icon">
+        <Search size={17} />
+        <input
+          type="search"
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={query}
+          onChange={(event) => changeQuery(event.target.value)}
+        />
+      </div>
+      {filter && (filter.states.length > 1 || filter.selected) && (
+        <select
+          aria-label="Filter by status"
+          value={filter.selected}
+          onChange={(event) => filter.select(event.target.value)}
+        >
+          <option value="">All statuses</option>
+          {filter.states.map((state) => (
+            <option key={state} value={state}>
+              {statusLabels[state]}
+            </option>
+          ))}
+        </select>
+      )}
+      {filtering && (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => {
+            changeQuery('');
+            filter?.select('');
+          }}
+        >
+          Reset
+        </button>
+      )}
+      <small aria-live="polite">
+        {filtering ? matches + ' of ' : ''}
+        {total} {total === 1 ? 'result' : 'results'}
+      </small>
+    </div>
+  );
+}
+
 function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
   const { user, bookings, notices, people } = data;
+  const [query, changeQuery] = useState('');
+  const [selected, select] = useState('');
+  const keyword = query.trim().toLowerCase();
+  const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(keyword);
   const admin = user.role === 'admin',
     student = user.role === 'student';
   const active = bookings.filter((b) =>
@@ -373,11 +450,28 @@ function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
       tab === 'approvals'
         ? pending
         : people.filter((p) => p.role + 's' === tab && p.status !== 'pending');
+    const found = rows.filter((p) => matches(p.name, p.email, p.org, ...p.topics));
     return rows.length ? (
-      <div className="grid-cards">
-        {rows.map((p) => (
-          <Applicant key={p.id} p={p} act={act} />
-        ))}
+      <div className="stack">
+        <ListTools
+          placeholder="Search by name, email or organization"
+          query={query}
+          changeQuery={changeQuery}
+          matches={found.length}
+          total={rows.length}
+        />
+        {found.length ? (
+          <div className="grid-cards">
+            {found.map((p) => (
+              <Applicant key={p.id} p={p} act={act} />
+            ))}
+          </div>
+        ) : (
+          <Empty
+            title="No matching profiles"
+            detail="Try a different name, email or organization."
+          />
+        )}
       </div>
     ) : (
       <Empty
@@ -402,6 +496,14 @@ function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
                 : admin
                   ? bookings
                   : active;
+  const searchable = tab !== 'overview';
+  const filtered = searchable
+    ? list.filter(
+        (b) =>
+          (!selected || selected === b.state) &&
+          matches(b.topic, b.candidate, b.mentor, dateLabel(b.starts), '#' + b.id, b.reference)
+      )
+    : list;
   const total = bookings.reduce((sum, b) => sum + (b.paid ? b.amount : 0), 0);
   const stats = admin
     ? [
@@ -468,8 +570,27 @@ function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
           </p>
         </div>
       )}
-      {list.length ? (
-        list.map((b) => <Interview key={b.id} b={b} data={data} act={act} />)
+      {searchable && list.length > 0 && (
+        <ListTools
+          placeholder="Search by topic, name, date or ID"
+          query={query}
+          changeQuery={changeQuery}
+          matches={filtered.length}
+          total={list.length}
+          filter={{
+            states: [...new Set([...list.map((b) => b.state), ...(selected ? [selected] : [])])],
+            selected,
+            select,
+          }}
+        />
+      )}
+      {filtered.length ? (
+        filtered.map((b) => <Interview key={b.id} b={b} data={data} act={act} />)
+      ) : list.length ? (
+        <Empty
+          title="No matching interviews"
+          detail="Change the search or reset the filters to see all results."
+        />
       ) : (
         <Empty
           title={
@@ -599,11 +720,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
       <dialog className="menu" ref={menu}>
         <div className="between">
           <Brand />
-          <button
-            className="secondary"
-            aria-label="Close menu"
-            onClick={() => menu.current?.close()}
-          >
+          <button className="close" aria-label="Close menu" onClick={() => menu.current?.close()}>
             <X size={17} />
           </button>
         </div>
@@ -680,7 +797,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
           )}
           {data ? (
             <fieldset disabled={busy} className="min-w-0">
-              <Content tab={selected} data={data} act={act} />
+              <Content key={selected} tab={selected} data={data} act={act} />
             </fieldset>
           ) : (
             !error && <LoaderCircle aria-label="Loading" className="animate-spin mx-auto mt-12" />

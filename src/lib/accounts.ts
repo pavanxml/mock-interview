@@ -103,6 +103,44 @@ export async function register(db: DB, raw: unknown) {
   if (role !== 'admin') await saveResume(db, result.rows[0].id, input.resume);
   if (info) await notice(db, null, input.name + ' applied to be an interviewer.');
   if (role === 'admin') await audit(db, 'Initial administrator registered');
+  return newRecoveryCode(db, result.rows[0].id);
+}
+
+// Store only the digest. Issuing a replacement invalidates the previous code.
+export async function newRecoveryCode(db: DB, id: string) {
+  const raw = randomBytes(16).toString('hex');
+  await db.query(
+    'INSERT INTO rock_recovery(account,digest) VALUES($1,$2) ON CONFLICT(account) DO UPDATE SET digest=excluded.digest',
+    [id, hash(raw)]
+  );
+  return raw.match(/.{4}/g)!.join('-');
+}
+
+export async function resetPassword(db: DB, raw: unknown) {
+  const data = credentials
+    .extend({ password: strong, code: z.string().trim().min(1).max(80) })
+    .parse(raw);
+  const code = data.code.toLowerCase().replace(/[-\s]/g, '');
+  const user = (
+    await db.query('SELECT id FROM rock_users WHERE role=$1 AND email=$2 FOR UPDATE', [
+      data.role,
+      data.email,
+    ])
+  ).rows[0];
+  const redeemed =
+    user &&
+    (await db.query('DELETE FROM rock_recovery WHERE account=$1 AND digest=$2', [
+      user.id,
+      hash(code),
+    ]));
+  ensure(redeemed?.rowCount === 1, 'Check the account type, email and recovery code.', 400);
+  await db.query('UPDATE rock_users SET password=$1 WHERE id=$2', [
+    await encodePassword(data.password),
+    user.id,
+  ]);
+  await db.query('DELETE FROM rock_sessions WHERE account=$1', [user.id]);
+  await notice(db, user.id, 'Your password was reset. All sessions were signed out.');
+  return newRecoveryCode(db, user.id);
 }
 export async function login(db: DB, raw: unknown) {
   const { email, role, password } = credentials.parse(raw);
