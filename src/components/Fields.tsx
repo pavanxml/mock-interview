@@ -101,7 +101,9 @@ export function availability(f: FormData) {
   if (!days.length || !hours.length) throw new Error('Select at least one day and one start time.');
   return { days, hours };
 }
-export function Details({ student, user }: { student: boolean; user?: Person }) {
+type ProfileFields = { student: boolean; user?: Person };
+
+export function ContactFields({ user }: { user?: Person }) {
   const verified = user?.role === 'interviewer';
   return (
     <>
@@ -130,6 +132,14 @@ export function Details({ student, user }: { student: boolean; user?: Person }) 
           title="Use 10 to 15 digits, for example +91 followed by your mobile number."
         />
       </label>
+    </>
+  );
+}
+
+export function OrganizationFields({ student, user }: ProfileFields) {
+  const verified = user?.role === 'interviewer';
+  return (
+    <>
       <label>
         {student ? 'College or university' : 'Company'}
         <input
@@ -154,11 +164,28 @@ export function Details({ student, user }: { student: boolean; user?: Person }) 
           />
         </label>
       )}
+    </>
+  );
+}
+
+export function ResumeField({ user }: { user?: Person }) {
+  return (
+    <>
       <label>
         {user ? 'Replace résumé' : 'Résumé'} <small>PDF up to 2 MB</small>
         <input name="resume" type="file" required={!user} accept="application/pdf" />
       </label>
       <small>Admins and interviewers assigned to your requests can download your résumé.</small>
+    </>
+  );
+}
+
+export function Details({ student, user }: ProfileFields) {
+  return (
+    <>
+      <ContactFields user={user} />
+      <OrganizationFields student={student} user={user} />
+      <ResumeField user={user} />
     </>
   );
 }

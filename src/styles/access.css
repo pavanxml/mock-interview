@@ -120,8 +120,8 @@
   border-color: #4175a0;
 }
 .auth-panel.create {
-  max-width: 700px;
-  padding-inline: clamp(22px, 2.6vw, 52px);
+  max-width: 474px;
+  padding: clamp(20px, 3.6svh, 36px) clamp(24px, 2.5vw, 36px);
 }
 .auth-panel header {
   display: flex;
@@ -266,41 +266,119 @@
   font-size: inherit;
 }
 .auth-panel.create header {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
-.registration {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.auth-panel.create .rock-brand {
+  font-size: clamp(21px, 3.8svh, 26px);
 }
-.registration
-  > :is(
-    :first-child,
-    small,
-    fieldset,
-    button,
-    .error,
-    label:has(input:is([type='file'], [type='url'])),
-    label:has(textarea)
-  ) {
-  grid-column: 1/-1;
+.step-nav {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.step-progress {
+  margin: 4px 0 clamp(12px, 2.4svh, 22px);
+  display: flex;
+  gap: 5px;
+}
+.step-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.step-progress .filled {
+  background: linear-gradient(90deg, var(--primary), #0fa5cf);
+}
+.auth-panel.create h1 {
+  font-size: clamp(23px, 4svh, 28px);
+  outline: none;
+}
+.auth-panel .registration {
+  margin-top: clamp(14px, 2.2svh, 22px);
+  gap: clamp(14px, 2.4svh, 22px);
+}
+.registration-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 1.8svh, 16px);
+  min-width: 0;
+}
+.registration [hidden] {
+  display: none;
+}
+.registration-step > * {
+  min-width: 0;
 }
 .registration input[type='file'] {
   overflow: hidden;
 }
-.registration > label:has(+ small) {
-  margin-bottom: -9px;
+.registration-step > label:has(+ small) {
+  margin-bottom: -6px;
 }
-.registration .with-icon input:not([type='checkbox']) {
+.auth-panel .registration .with-icon input:not([type='checkbox']) {
   min-height: 44px;
-  font-size: 15px;
-  padding: 10px 38px;
+  padding-left: 40px;
   border-radius: 8px;
+  font-size: 16px;
 }
-.registration .with-icon > svg {
-  left: 12px;
+.auth-panel .registration .with-icon > svg {
+  left: 13px;
   width: 17px;
 }
-.registration .with-icon button {
+.auth-panel .registration .with-icon button {
   right: 0;
+}
+.auth-panel .registration .primary {
+  min-height: 46px;
+  font-size: 17px;
+}
+.registration .topic-picker {
+  max-height: clamp(158px, calc(100svh - 405px), 315px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin: -3px;
+  padding: 4px;
+}
+.registration .chips span {
+  padding: 7px 9px;
+  line-height: 1.3;
+}
+.registration-times .chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  text-align: center;
+  gap: 5px;
+}
+.registration-times fieldset:first-child .chips {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.registration .registration-times .chips span {
+  padding: 9px 1px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.registration .error {
+  padding: 6px 10px;
+}
+@media (max-height: 680px) {
+  .auth-panel.create {
+    padding-block: 16px;
+  }
+  .auth-panel.create header {
+    margin-bottom: 4px;
+  }
+  .auth-panel .registration {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .registration-step {
+    gap: 9px;
+  }
+  .registration-step :is(input:not([type='checkbox']), select) {
+    margin-top: 4px;
+  }
 }
 .auth-panel form.signin > div:has(> .with-icon) > label {
   position: absolute;
@@ -313,9 +391,6 @@
   margin-top: 0;
 }
 @media (max-width: 1140px) {
-  .registration {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .entry {
     padding-inline: 1.5vw 3.5vw;
   }
@@ -395,9 +470,6 @@
     max-width: 500px;
     padding: 32px 30px;
   }
-  .auth-panel.create {
-    max-width: 540px;
-  }
   .auth-panel header {
     margin-bottom: 26px;
   }
@@ -426,6 +498,15 @@
   }
   .auth-panel .rock-brand {
     font-size: 22px;
+  }
+  .auth-panel.create .rock-brand {
+    font-size: 20px;
+  }
+  .auth-panel.create {
+    padding-block: 22px;
+  }
+  .registration .chips span {
+    padding: 8px 7px;
   }
   .auth-panel h1 {
     font-size: 27px;
@@ -480,6 +561,24 @@
   }
   .auth-panel .rock-brand {
     font-size: 20px;
+  }
+}
+@media (max-height: 600px) {
+  .entry:has(.create) {
+    padding-block: 8px;
+  }
+  .auth-panel.create {
+    padding-block: 14px;
+  }
+  .auth-panel.create .step-progress {
+    margin-bottom: 8px;
+  }
+  .auth-panel.create .registration {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .registration .registration-times .chips span {
+    padding-block: 7px;
   }
 }
 @media (min-aspect-ratio: 2/1) and (min-height: 561px) {

@@ -11,9 +11,10 @@ import {
   CheckCircle2,
   LoaderCircle,
 } from 'lucide-react';
-import { request, pdf } from '@/lib/api';
-import { type Role, homes, topics } from '@/lib/model';
-import { Email, Password, Details, Availability, availability } from '@/components/Fields';
+import { request } from '@/lib/api';
+import { type Role, homes } from '@/lib/model';
+import { Email, Password } from '@/components/Fields';
+import Registration from './Registration';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import Brand from '@/components/Brand';
 import { RecoveryCode } from '@/components/Recovery';
@@ -46,25 +47,14 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
     setError('');
     setBusy(true);
     try {
-      if (signup || reset) {
+      if (reset) {
         if (f.get('password') !== f.get('confirm')) throw new Error('Passwords must match.');
-        const data = Object.fromEntries(f.entries());
-        delete data.confirm;
-        if (signup && role === 'interviewer' && !f.getAll('topics').length)
-          throw new Error('Select at least one interview topic.');
-        const result = await request<{ recoveryCode: string }>(
-          reset ? 'reset' : 'register',
-          reset
-            ? { ...data, role }
-            : {
-                ...data,
-                role,
-                resume: await pdf(f.get('resume')),
-                ...(role === 'interviewer'
-                  ? { topics: f.getAll('topics'), ...availability(f) }
-                  : {}),
-              }
-        );
+        const result = await request<{ recoveryCode: string }>('reset', {
+          role,
+          email: f.get('email'),
+          password: f.get('password'),
+          code: f.get('code'),
+        });
         setCode(result.recoveryCode);
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else {
@@ -149,32 +139,19 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                 Back to sign in <ArrowRight size={18} />
               </button>
             </div>
+          ) : signup ? (
+            <Registration role={role} onBack={() => change(role)} onComplete={setCode} />
           ) : (
             <>
-              {signup || reset ? (
+              {reset ? (
                 <>
                   <button className="text-link mb-3" onClick={() => change(role)} disabled={busy}>
                     <ArrowLeft size={16} /> Back to sign in
                   </button>
-                  <h1>
-                    {reset
-                      ? 'Reset your password'
-                      : admin
-                        ? 'Set up administrator'
-                        : student
-                          ? 'Create student account'
-                          : 'Apply as an interviewer'}
-                  </h1>
+                  <h1>Reset your password</h1>
                   <p>
-                    {reset
-                      ? 'Enter the private code you saved for your ' +
-                        role +
-                        ' account. You can replace it under Account if you still know your password.'
-                      : admin
-                        ? 'Use your one-time setup code.'
-                        : student
-                          ? 'Tell us a little about yourself.'
-                          : 'Share your experience and availability for review.'}
+                    Enter the private code you saved for your {role} account. You can replace it
+                    under Account if you still know your password.
                   </p>
                 </>
               ) : (
@@ -206,85 +183,11 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                 </>
               )}
               <form
-                key={role + String(signup) + String(reset)}
+                key={role + String(reset)}
                 onSubmit={submit}
-                className={
-                  signup && !admin
-                    ? 'stack registration'
-                    : !reset && !signup
-                      ? 'stack signin'
-                      : 'stack'
-                }
+                className={reset ? 'stack' : 'stack signin'}
               >
                 <Email />
-                {signup &&
-                  (admin ? (
-                    <>
-                      <label>
-                        Your name
-                        <input name="name" minLength={2} maxLength={100} required />
-                      </label>
-                      <label>
-                        One-time setup code
-                        <input type="password" name="setup" required autoComplete="off" />
-                      </label>
-                    </>
-                  ) : (
-                    <Details student={student} />
-                  ))}
-                {signup && role === 'interviewer' && (
-                  <>
-                    <label>
-                      Job title
-                      <input name="designation" required minLength={2} maxLength={100} />
-                    </label>
-                    <label>
-                      Experience
-                      <select name="experience" required defaultValue="">
-                        <option value="" disabled>
-                          Choose experience
-                        </option>
-                        {['1–2 years', '3–5 years', '6–8 years', '9–12 years', '12+ years'].map(
-                          (x) => (
-                            <option key={x}>{x}</option>
-                          )
-                        )}
-                      </select>
-                    </label>
-                    <label>
-                      LinkedIn profile
-                      <input
-                        type="url"
-                        name="linkedin"
-                        placeholder="https://www.linkedin.com/in/…"
-                        required
-                      />
-                    </label>
-                    <label>
-                      Professional bio
-                      <textarea
-                        name="bio"
-                        required
-                        minLength={20}
-                        maxLength={1200}
-                        rows={3}
-                        placeholder="Briefly describe your background and interests."
-                      />
-                    </label>
-                    <fieldset>
-                      <legend>Interview topics</legend>
-                      <div className="chips">
-                        {topics.map((t) => (
-                          <label key={t}>
-                            <input type="checkbox" name="topics" value={t} />
-                            <span>{t}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                    <Availability />
-                  </>
-                )}
                 {reset && (
                   <label>
                     Recovery code
@@ -298,9 +201,9 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                     />
                   </label>
                 )}
-                <Password create={signup || reset} label={reset ? 'New password' : 'Password'} />
-                {(signup || reset) && <Password create name="confirm" label="Confirm password" />}
-                {!signup && !reset && (
+                <Password create={reset} label={reset ? 'New password' : 'Password'} />
+                {reset && <Password create name="confirm" label="Confirm password" />}
+                {!reset && (
                   <div className="login-options between">
                     <label title="Stay signed in for up to 12 hours">
                       <input name="remember" type="checkbox" />
@@ -326,19 +229,13 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                     <LoaderCircle className="animate-spin" size={19} />
                   ) : (
                     <>
-                      {signup
-                        ? role === 'interviewer'
-                          ? 'Submit application'
-                          : 'Create account'
-                        : reset
-                          ? 'Reset password'
-                          : 'Log in'}
+                      {reset ? 'Reset password' : 'Log in'}
                       <ArrowRight size={18} />
                     </>
                   )}
                 </button>
               </form>
-              {!reset && !signup && !admin && (
+              {!reset && !admin && (
                 <div className="signup">
                   {student ? 'New to Rock Interviews?' : 'Want to interview students?'}{' '}
                   <button disabled={busy} className="text-link" onClick={() => change(role, true)}>
@@ -346,7 +243,7 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                   </button>
                 </div>
               )}
-              {!reset && !signup && admin && (
+              {!reset && admin && (
                 <div className="signup">
                   <ShieldCheck size={16} /> Restricted to administrators
                 </div>
