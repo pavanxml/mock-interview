@@ -1,69 +1,26 @@
-# InterviewHub Mock Interview Marketplace
+# Rock Interviews
 
-InterviewHub is a role-based mock interview marketplace for Students, verified Interviewers, and Admins.
+This version runs the UI and API in the same Next.js deployment. PostgreSQL stores the accounts, sessions, PDF résumés, weekly availability, interview requests, payment review, feedback, reviews and notifications. The old Spring Boot code under `backend/`, its Render configuration and the original contract notes are historical. Do not run those demo endpoints against production data or reuse their credentials.
 
-## What is included
+## Running the site
 
-- Next.js 15 + React 19 frontend with Student, Interviewer, and Admin flows.
-- Student auth screens, resume upload UI, dashboard, booking wizard, payments, scheduling, feedback, and history screens.
-- Interviewer application, availability, session, feedback, and withdrawal dashboard surfaces.
-- Admin dashboard for metrics, interviewer approvals, revenue, booking analytics, activity, and withdrawals.
-- Spring Boot backend scaffold in `backend/` with REST API contracts for all core workflows.
-- PostgreSQL schema and Flyway migration in `backend/src/main/resources/db/migration/V1__init.sql`.
-- API documentation in `docs/api-contracts.md` and database notes in `docs/postgres-schema.md`.
+Use Node 22.12 or newer and PostgreSQL. Install dependencies with `npm ci` and set the following server variables in a private `.env.local` file or the deployment dashboard.
 
-## Frontend setup
+- `DATABASE_URL` is a PostgreSQL connection string. Use a dedicated empty database with TLS in production. The first API request creates the rock_ tables within a transaction.
+- `ROCK_SETUP_HASH` is the lowercase SHA-256 hex digest of a randomly generated one-time secret of at least 32 random bytes. Keep the secret outside the repo. Open `/?role=admin&setup=1` and enter that private code, an email and a new password. Only one administrator can be created. Remove the environment variable after setup and redeploy. Never share the setup code or a database connection string.
 
-```bash
-npm install
-npm run dev
-```
+Start with `npm run dev` on port 4028 or `npm run build` and `npm start`. Check `/api/v1/health` for database readiness. Preview deployments need their own isolated database for sign-in. A deployment without database access fails closed.
 
-Open `http://localhost:4028`.
+## User flows
 
-Useful checks:
+1. An interviewer registers with a résumé, professional information, topics and weekly slots in India time. The administrator reviews the application in Applications and approves or declines it.
+2. Students register, choose an approved interviewer and request an open time. The server prices the session and prevents duplicate reservations. The assigned interviewer can download the résumé and accept with a Meet, Teams or Zoom link.
+3. Free bookings become scheduled on acceptance. In direct UPI mode the student pays the configured recipient separately. The student submits a 12-digit reference and the admin compares it with a real bank credit. The meeting link appears after approval. Rejected references can be corrected before the scheduled time. No automatic bank lookup, refunds, payouts or tax calculation are included.
+4. After the session the interviewer submits feedback. The student can download the report and leave a review. Notifications are in-app. Users can change passwords under Account.
+5. Bookings default to free. Leave live payment collection off on non-commercial hosting. Before accepting payments, arrange commercial hosting, publish the business terms, refund process and privacy notice, and verify the payment address and bank workflow.
 
-```bash
-npm run type-check
-npm run build
-```
+## Verification
 
-## Backend setup
+Run `npm run type-check`, `npm run lint`, `npm run build` and `npm audit --omit=dev`. To exercise `node --env-file=.env.local tests/flows.mjs`, point the app and test at an empty disposable PostgreSQL database on 127.0.0.1 port 55471, set TEST_LOCAL_TOKEN to the local setup secret, and run the server on 127.0.0.1 port 4028. The test inserts synthetic accounts and modifies test interview dates. Never point the test rig at production.
 
-Create a local PostgreSQL database:
-
-```sql
-CREATE USER interviewhub WITH PASSWORD 'interviewhub';
-CREATE DATABASE interviewhub OWNER interviewhub;
-```
-
-Run the Spring Boot API:
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-
-API docs will be available at `http://localhost:8080/swagger-ui/index.html`.
-
-## Environment
-
-Frontend:
-
-```text
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
-```
-
-Backend:
-
-```text
-DATABASE_URL=jdbc:postgresql://localhost:5432/interviewhub
-DATABASE_USERNAME=interviewhub
-DATABASE_PASSWORD=interviewhub
-FRONTEND_ORIGIN=http://localhost:4028
-```
-
-## Current backend status
-
-The backend is a compile-ready Spring Boot scaffold with controller contracts and a real PostgreSQL schema. The next implementation step is replacing demo controller responses with JPA services, JWT authentication, payment webhook verification, and object storage for uploaded resumes/documents.
-<!-- Deploy trigger: remove third-party rocket-web script -->
+See [the launch review](docs/launch-review.md) for the prior issues and remaining operational considerations.

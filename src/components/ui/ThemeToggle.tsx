@@ -8,7 +8,9 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const stored = window.localStorage.getItem('interviewhub_theme');
-    const shouldUseDark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const shouldUseDark = stored
+      ? stored === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
     setDark(shouldUseDark);
     document.documentElement.classList.toggle('dark', shouldUseDark);
   }, []);

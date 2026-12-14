@@ -20,8 +20,8 @@
   --input: rgba(248, 250, 252, 0.88);
   --ring: #3157ff;
   --radius: 14px;
-  --font-sans: 'Plus Jakarta Sans', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Sans', sans-serif;
   --success: #059669;
   --success-bg: #ecfdf5;
   --danger: #dc2626;

@@ -1,0 +1,150 @@
+// Use only with the dedicated local PostgreSQL database and local Next server.
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+const site = 'http://127.0.0.1:4028';
+const local = process.env.DATABASE_URL;
+assert(
+  local &&
+    new URL(local).hostname === '127.0.0.1' &&
+    new URL(local).port === '55471' &&
+    process.env.TEST_LOCAL_TOKEN
+);
+const db = new pg.Client({ connectionString: local });
+await db.connect();
+const marker = randomBytes(5).toString('hex');
+const password = randomBytes(14).toString('hex');
+const pdf = Buffer.from('%PDF-1.7\n%local smoke test\n%%EOF').toString('base64');
+const accounts = {};
+async function run(who, path, body, status = 200) {
+  const r = await fetch(site + '/api/v1/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { origin: site, 'content-type': 'application/json', cookie: accounts[who] || '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = r.headers.get('content-type')?.includes('application/pdf')
+    ? await r.text()
+    : await r.json();
+  assert.equal(r.status, status, path + ' ' + (data.message || r.status));
+  const cookie = r.headers.get('set-cookie');
+  if (cookie) {
+    assert.match(cookie, /HttpOnly/i);
+    accounts[who] = cookie.split(';')[0];
+  }
+  return data;
+}
+const create = (role, name) => ({
+  role,
+  email: name + marker + '@example.com',
+  name,
+  password,
+  phone: '1234567890',
+  year: '2026',
+  org: 'Test college',
+  designation: 'Mentor',
+  experience: '3–5 years',
+  linkedin: 'https://www.linkedin.com/in/example',
+  bio: 'Testing one-on-one interviews.',
+  days: [0, 1, 2, 3, 4, 5, 6],
+  hours: [12, 13, 14],
+  topics: ['React'],
+  resume: pdf,
+});
+const student = create('student', 'Jamie'),
+  other = create('student', 'Robin'),
+  mentor = create('interviewer', 'Morgan');
+const admin = { ...create('admin', 'Administrator'), setup: process.env.TEST_LOCAL_TOKEN };
+try {
+  await run('', 'health');
+  await run('', 'overview', null, 401);
+  await run('', 'register', { ...admin, setup: 'invalid' }, 403);
+  if (!(await db.query("select id from rock_users where role='admin'")).rowCount)
+    await run('', 'register', admin, 201);
+  else throw Error('Use an empty disposable test database');
+  await run('a', 'login', admin);
+  await run('', 'register', admin, 409);
+  for (const p of [student, other, mentor]) await run('', 'register', p, 201);
+  await run('', 'register', student, 409);
+  await run('', 'login', { ...student, password: 'wrong' }, 401);
+  await run('s', 'login', student);
+  await run('o', 'login', other);
+  await run('', 'login', mentor, 403);
+  const a = await run('a', 'overview');
+  const m = a.people.find((p) => p.name === mentor.name);
+  await run('s', 'application', { id: m.id, status: 'active' }, 403);
+  await run('a', 'application', { id: m.id, status: 'active' });
+  await run('i', 'login', mentor);
+  console.log(
+    'PASS login, duplicate registration, role checks, pending applications, one-time admin setup'
+  );
+  const me = await run('s', 'overview');
+  assert.equal(me.people.length, 1);
+  await run('o', 'resume/' + me.user.id, null, 404);
+  await run('a', 'resume/' + m.id);
+  const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  const booking = { id: m.id, topic: 'React', hour: 12, date, amount: 0, minutes: 30 };
+  await run('s', 'book', { ...booking, hour: 6 }, 400);
+  await run('s', 'book', booking);
+  await run('o', 'book', booking, 409);
+  await run('i', 'resume/' + me.user.id);
+  const first = (await run('s', 'overview')).bookings[0];
+  assert.equal((await run('o', 'overview')).bookings.length, 0);
+  const accept = {
+    id: first.id,
+    action: 'accept',
+    meeting: 'https://meet.google.com/local-test-abc',
+  };
+  await run('o', 'booking', accept, 403);
+  await run('i', 'booking', { ...accept, meeting: 'https://example.com/' }, 400);
+  await run('i', 'booking', accept);
+  assert.equal((await run('s', 'overview')).bookings[0].meeting, accept.meeting);
+  await db.query("update rock_bookings set starts=now()-interval '2 hours' where id=$1", [
+    first.id,
+  ]);
+  await run('i', 'booking', {
+    id: first.id,
+    action: 'finish',
+    score: 8,
+    feedback: 'Your communication was very clear.',
+  });
+  await run('s', 'booking', {
+    id: first.id,
+    action: 'review',
+    rating: 5,
+    review: 'Great feedback.',
+  });
+  console.log('PASS private PDF downloads, conflicting slots, free booking, feedback and review');
+  const settings = {
+    enabled: true,
+    price: 50,
+    upi: 'sample@bank',
+    payee: 'Local Test',
+    current: password,
+  };
+  await run('s', 'settings', settings, 403);
+  await run('a', 'settings', settings);
+  await run('s', 'book', { ...booking, hour: 13 }, 409);
+  await run('s', 'book', { ...booking, hour: 13, amount: 150 });
+  const paid = (await run('s', 'overview')).bookings[0];
+  await run('i', 'booking', { ...accept, id: paid.id });
+  assert.equal((await run('s', 'overview')).bookings[0].meeting, '');
+  const proof = { id: paid.id, action: 'pay', reference: '123456789012' };
+  await run('s', 'booking', proof);
+  await run('s', 'booking', { id: paid.id, action: 'verify' }, 409);
+  await run('a', 'booking', { id: paid.id, action: 'reject' });
+  await run('s', 'booking', { ...proof, reference: '223456789012' });
+  await run('a', 'booking', { id: paid.id, action: 'verify' });
+  const confirmed = (await run('s', 'overview')).bookings[0];
+  assert(confirmed.paid && confirmed.meeting === accept.meeting);
+  await run('s', 'notifications', {});
+  assert((await run('s', 'overview')).notices.every((n) => n.seen));
+  const session = accounts.s;
+  await run('s', 'logout', {});
+  accounts.s = session;
+  await run('s', 'overview', null, 401);
+  console.log(
+    'PASS server pricing, manual UPI verification, rejection and retry, meeting privacy, read state and logout'
+  );
+} finally {
+  await db.end();
+}

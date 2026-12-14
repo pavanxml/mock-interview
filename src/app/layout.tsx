@@ -1,71 +1,29 @@
-import React from 'react';
-import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google';
+import type { Metadata } from 'next';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-700.css';
 import '../styles/tailwind.css';
+import '../styles/rock.css';
 import { Toaster } from 'sonner';
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-plus-jakarta-sans',
-  display: 'swap',
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-ibm-plex-mono',
-  display: 'swap',
-});
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-};
-
 export const metadata: Metadata = {
-  title: 'InterviewHub - Mock Interviews by Real Professionals',
+  title: 'Rock Interviews | Live mock interviews',
   description:
-    'Book live mock interviews with verified working professionals. Get structured feedback, improve your skills, and land your dream job.',
-  icons: {
-    icon: [{ url: '/favicon.ico', type: 'image/x-icon' }],
-  },
+    'Practice one-on-one with an interviewer, get personal feedback and prepare for your next opportunity.',
+  icons: { icon: '/rock.svg' },
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
-    >
-      <body className={plusJakartaSans.className}>
+    <html lang="en" suppressHydrationWarning>
+      <body>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('interviewhub_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}",
+              "try{const t=localStorage.getItem('interviewhub_theme');document.documentElement.classList.toggle('dark',t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)}catch{}",
           }}
         />
         {children}
-        <Toaster
-          position="bottom-right"
-          richColors
-          closeButton
-          toastOptions={{
-            duration: 3500,
-            style: {
-              fontFamily: 'var(--font-sans)',
-              fontSize: '0.875rem',
-              borderRadius: '14px',
-              border: '1px solid var(--border)',
-              background: 'var(--card)',
-              color: 'var(--foreground)',
-              boxShadow: 'var(--shadow-card-md)',
-            },
-          }}
-        />
+        <Toaster richColors closeButton />
       </body>
     </html>
   );
