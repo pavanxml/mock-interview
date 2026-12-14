@@ -107,9 +107,9 @@
 .auth-panel {
   position: relative;
   width: 100%;
-  max-width: 625px;
+  max-width: clamp(455px, 36vw, 540px);
   min-width: 0;
-  padding: clamp(24px, 4.4svh, 54px) clamp(28px, 3.7vw, 62px);
+  padding: clamp(24px, 4.4svh, 54px) clamp(28px, 3vw, 46px);
   background: linear-gradient(140deg, #f5f9ff 0%, #fff 52%, #eaf4ff 100%);
   border: 1px solid #ffffffdb;
   border-radius: clamp(25px, 2.5vw, 44px);
@@ -324,9 +324,6 @@
   }
 }
 @media (min-aspect-ratio: 2/1) {
-  .auth-panel {
-    max-width: min(650px, 45vw);
-  }
   .pitch {
     margin-top: 3.6svh;
   }
@@ -359,6 +356,23 @@
   .signup {
     margin-top: 14px;
     padding-top: 10px;
+  }
+}
+@media (min-width: 901px) and (min-height: 595px) and (min-aspect-ratio: 1/1) {
+  .auth-panel:has(.signin) {
+    min-height: min(86svh, 770px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .auth-panel:has(.signin) header {
+    margin-bottom: clamp(19px, 3.7svh, 38px);
+  }
+  .auth-panel .signin {
+    gap: clamp(15px, 2.5svh, 23px);
+  }
+  .roles {
+    margin-block: clamp(17px, 3svh, 32px);
   }
 }
 @media (max-width: 900px), (max-height: 560px), (max-aspect-ratio: 1/1) {
