@@ -9,7 +9,7 @@ const credentials = z.object({
   role: z.enum(['admin', 'student', 'interviewer']),
   password: z.string().min(1).max(160),
 });
-// The unique admin index guarantees that this alias selects at most one account.
+// These are sign-in aliases only. Neither changes the administrator's stored address.
 // Registration still requires an email. Both login and reset still verify their secrets.
 const signInCredentials = credentials.extend({
   email: z
@@ -18,7 +18,8 @@ const signInCredentials = credentials.extend({
     .toLowerCase()
     .pipe(z.union([z.literal('admin'), z.string().email().max(254)])),
 });
-const identityMatch = "role=$2 AND (email=$1 OR ($2='admin' AND $1='admin'))";
+const identityMatch =
+  "role=$2 AND (email=$1 OR ($2='admin' AND $1 IN ('admin','admin@gmail.com')))";
 const strong = z.string().min(10, 'Choose at least 10 characters.').max(160);
 const social = z
   .string()

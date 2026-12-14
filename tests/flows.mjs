@@ -67,7 +67,17 @@ try {
   await run('', 'login', { ...admin, email: 'admin', password: 'wrong' }, 401);
   await run('', 'login', { ...student, email: 'admin' }, 401);
   await run('a', 'login', { ...admin, email: 'admin' });
-  assert.equal((await run('a', 'overview')).user.email, admin.email.toLowerCase());
+  const originalAdmin = (await run('a', 'overview')).user;
+  assert.equal(originalAdmin.email, admin.email.toLowerCase());
+  await run('a', 'logout', {});
+  const alias = 'admin@gmail.com';
+  await run('', 'login', { ...admin, email: alias, password: 'wrong' }, 401);
+  await run('', 'login', { ...admin, email: 'someone-else@gmail.com' }, 401);
+  for (const role of ['student', 'interviewer'])
+    await run('', 'login', { role, email: alias, password }, 401);
+  await run('a', 'login', { ...admin, email: ' Admin@Gmail.com ' });
+  assert.deepEqual((await run('a', 'overview')).user, originalAdmin);
+  console.log('PASS administrator aliases preserve the same account, role and password checks');
   await run('', 'register', admin, 409);
   for (const p of [student, mentor]) await run('', 'register', p, 201);
   const issued = await run('', 'register', other, 201);
@@ -195,6 +205,18 @@ try {
   await run('s', 'logout', {});
   accounts.s = session;
   await run('s', 'overview', null, 401);
+  const adminCode = await run('a', 'recovery-code', { current: password });
+  const updatedPassword = randomBytes(16).toString('hex');
+  await run('', 'reset', {
+    role: 'admin',
+    email: alias,
+    code: adminCode.recoveryCode,
+    password: updatedPassword,
+  });
+  await run('a', 'overview', null, 401);
+  await run('a', 'login', { role: 'admin', email: 'admin', password: updatedPassword });
+  assert.equal((await run('a', 'overview')).user.id, originalAdmin.id);
+  console.log('PASS reset by admin email alias with a valid recovery code');
   console.log(
     'PASS server pricing, manual UPI verification, rejection and retry, meeting privacy, read state and logout'
   );
