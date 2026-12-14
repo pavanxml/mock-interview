@@ -58,8 +58,11 @@ async function handle(req: NextRequest, ctx: Context) {
     if (['login', 'register', 'password', 'settings', 'reset', 'recovery-code'].includes(op)) {
       const ip = req.headers.get('x-real-ip') || 'local';
       await limit(op + ':' + ip, op === 'register' ? 16 : 50);
-      if ((op === 'login' || op === 'reset') && typeof body.email === 'string')
-        await limit(op + ':email:' + body.email.trim().toLowerCase(), 10);
+      if ((op === 'login' || op === 'reset') && typeof body.email === 'string') {
+        const identity =
+          body.role === 'admin' ? 'admin' : 'email:' + body.email.trim().toLowerCase();
+        await limit(op + ':' + identity, 10);
+      }
     }
     return await transaction(async (db) => {
       if (op === 'login' || op === 'logout') {
@@ -76,7 +79,16 @@ async function handle(req: NextRequest, ctx: Context) {
         return res;
       }
       if (op === 'register') {
-        const recoveryCode = await register(db, body);
+        const demo = body.demo === true;
+        if (demo) {
+          const operator = await current(db, token);
+          ensure(
+            operator?.role === 'admin' && body.role !== 'admin',
+            'Admin access required.',
+            403
+          );
+        }
+        const recoveryCode = await register(db, body, demo);
         return json({ success: true, recoveryCode }, 201);
       }
       if (op === 'reset') return json({ recoveryCode: await resetPassword(db, body) });

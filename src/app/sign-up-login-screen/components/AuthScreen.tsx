@@ -187,7 +187,7 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                 onSubmit={submit}
                 className={reset ? 'stack' : 'stack signin'}
               >
-                <Email />
+                <Email adminLogin={admin} />
                 {reset && (
                   <label>
                     Recovery code

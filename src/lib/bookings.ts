@@ -16,8 +16,8 @@ export async function book(db: DB, user: Person, raw: unknown) {
     .parse(raw);
   const mentor = (
     await db.query<Person>(
-      "SELECT * FROM rock_users WHERE id=$1 AND role='interviewer' AND status='active' FOR SHARE",
-      [a.id]
+      "SELECT * FROM rock_users WHERE id=$1 AND role='interviewer' AND status='active' AND demo=$2 FOR SHARE",
+      [a.id, user.demo]
     )
   ).rows[0];
   ensure(
@@ -34,7 +34,7 @@ export async function book(db: DB, user: Person, raw: unknown) {
   const starts = slotKey(a.date, a.hour);
   ensure(Date.parse(starts) > Date.now() + 3600000, 'Choose a time more than an hour from now.');
   const plan = (await db.query('SELECT * FROM rock_settings WHERE id=1 FOR SHARE')).rows[0];
-  const amount = plan.enabled ? (plan.price * a.minutes) / 10 : 0;
+  const amount = plan.enabled && !user.demo ? (plan.price * a.minutes) / 10 : 0;
   ensure(a.amount === amount, 'The price changed. Refresh and review the new total.', 409);
   await db.query(
     `INSERT INTO rock_bookings(student,interviewer,topic,starts,minutes,amount,upi,payee) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -224,22 +224,22 @@ export async function summary(db: DB, user: Person) {
   const people = admin
     ? (
         await db.query(
-          `SELECT id,name,email,org,year,designation,experience,linkedin,bio,role,status,topics,days,hours,EXISTS(SELECT 1 FROM rock_resumes WHERE owner=u.id) resume FROM rock_users u WHERE role<>'admin' ORDER BY created DESC`
+          `SELECT id,name,email,org,year,designation,experience,linkedin,bio,role,demo,status,topics,days,hours,EXISTS(SELECT 1 FROM rock_resumes WHERE owner=u.id) resume FROM rock_users u WHERE role<>'admin' ORDER BY created DESC`
         )
       ).rows
     : user.role === 'student'
       ? (
           await db.query(
-            `SELECT id,name,org,designation,experience,bio,topics,days,hours FROM rock_users WHERE role='interviewer' AND status='active' AND email<>$1 ORDER BY name`,
-            [user.email]
+            `SELECT id,name,org,designation,experience,bio,topics,days,hours FROM rock_users WHERE role='interviewer' AND status='active' AND email<>$1 AND demo=$2 ORDER BY name`,
+            [user.email, user.demo]
           )
         ).rows
       : [];
   const slots: Record<string, string[]> = {};
   if (user.role === 'student') {
     const taken = await db.query(
-      "SELECT interviewer,starts,student=$1 mine FROM rock_bookings WHERE starts>now() AND state NOT IN ('declined','cancelled','expired')",
-      [user.id]
+      "SELECT interviewer,starts,student=$1 mine FROM rock_bookings WHERE starts>now() AND state NOT IN ('declined','cancelled','expired') AND interviewer=ANY($2::uuid[])",
+      [user.id, people.map((person) => person.id)]
     );
     for (const row of taken.rows) {
       (slots[row.interviewer] ??= []).push(row.starts.toISOString());
@@ -248,6 +248,7 @@ export async function summary(db: DB, user: Person) {
   }
   const plan = (await db.query('SELECT enabled,price,upi,payee FROM rock_settings WHERE id=1'))
     .rows[0];
+  if (user.demo) plan.enabled = false;
   if (!admin) {
     plan.upi = '';
     plan.payee = '';

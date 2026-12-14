@@ -9,6 +9,16 @@ const credentials = z.object({
   role: z.enum(['admin', 'student', 'interviewer']),
   password: z.string().min(1).max(160),
 });
+// The unique admin index guarantees that this alias selects at most one account.
+// Registration still requires an email. Both login and reset still verify their secrets.
+const signInCredentials = credentials.extend({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.union([z.literal('admin'), z.string().email().max(254)])),
+});
+const identityMatch = "role=$2 AND (email=$1 OR ($2='admin' AND $1='admin'))";
 const strong = z.string().min(10, 'Choose at least 10 characters.').max(160);
 const social = z
   .string()
@@ -59,7 +69,7 @@ export async function saveResume(db: DB, id: string, value: unknown) {
     [id, pdf]
   );
 }
-export async function register(db: DB, raw: unknown) {
+export async function register(db: DB, raw: unknown, demo = false) {
   const { email, role, password } = credentials.extend({ password: strong }).parse(raw);
   const input = z
     .object({ name: plain, setup: z.string().max(150).optional(), resume: z.string().optional() })
@@ -80,8 +90,8 @@ export async function register(db: DB, raw: unknown) {
   const info = role === 'interviewer' ? mentor.parse(raw) : null;
   const grad = role === 'student' ? z.object({ year }).parse(raw).year : '';
   const result = await db.query(
-    `INSERT INTO rock_users(role,email,password,name,status,phone,org,year,designation,experience,linkedin,bio,topics,days,hours)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+    `INSERT INTO rock_users(role,email,password,name,status,phone,org,year,designation,experience,linkedin,bio,topics,days,hours,demo)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
     [
       role,
       email,
@@ -98,6 +108,7 @@ export async function register(db: DB, raw: unknown) {
       info?.topics || [],
       info?.days || [],
       info?.hours || [],
+      demo,
     ]
   );
   if (role !== 'admin') await saveResume(db, result.rows[0].id, input.resume);
@@ -117,14 +128,14 @@ export async function newRecoveryCode(db: DB, id: string) {
 }
 
 export async function resetPassword(db: DB, raw: unknown) {
-  const data = credentials
+  const data = signInCredentials
     .extend({ password: strong, code: z.string().trim().min(1).max(80) })
     .parse(raw);
   const code = data.code.toLowerCase().replace(/[-\s]/g, '');
   const user = (
-    await db.query('SELECT id FROM rock_users WHERE role=$1 AND email=$2 FOR UPDATE', [
-      data.role,
+    await db.query(`SELECT id FROM rock_users WHERE ${identityMatch} FOR UPDATE`, [
       data.email,
+      data.role,
     ])
   ).rows[0];
   const redeemed =
@@ -143,12 +154,12 @@ export async function resetPassword(db: DB, raw: unknown) {
   return newRecoveryCode(db, user.id);
 }
 export async function login(db: DB, raw: unknown) {
-  const { email, role, password } = credentials.parse(raw);
+  const { email, role, password } = signInCredentials.parse(raw);
   const person = (
-    await db.query(
-      'SELECT id,status,password FROM rock_users WHERE email=$1 AND role=$2 FOR SHARE',
-      [email, role]
-    )
+    await db.query(`SELECT id,status,password FROM rock_users WHERE ${identityMatch} FOR SHARE`, [
+      email,
+      role,
+    ])
   ).rows[0];
   ensure(
     await verify(password, person?.password),

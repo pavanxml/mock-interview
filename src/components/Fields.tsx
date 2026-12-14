@@ -38,19 +38,21 @@ export function Password({
     </div>
   );
 }
-export function Email() {
+export function Email({ adminLogin = false }: { adminLogin?: boolean }) {
   return (
     <div>
-      <label htmlFor="email">Email address</label>
+      <label htmlFor="email">{adminLogin ? 'Admin username or email' : 'Email address'}</label>
       <div className="with-icon">
         <Mail size={18} />
         <input
           id="email"
           name="email"
-          type="email"
+          type={adminLogin ? 'text' : 'email'}
+          autoCapitalize="none"
+          spellCheck={false}
           required
           maxLength={254}
-          placeholder="Enter your email"
+          placeholder={adminLogin ? 'Admin username or email' : 'Enter your email'}
           autoComplete="username"
         />
       </div>

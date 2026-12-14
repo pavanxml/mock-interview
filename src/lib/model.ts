@@ -56,6 +56,7 @@ export const money = (rupees: number) => (rupees ? '₹' + rupees.toLocaleString
 export type Person = {
   id: string;
   role: Role;
+  demo: boolean;
   name: string;
   email: string;
   org: string;

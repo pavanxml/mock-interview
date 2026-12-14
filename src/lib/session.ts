@@ -24,7 +24,7 @@ export async function current(db: DB, token: string) {
   return (
     (
       await db.query<Person>(
-        `SELECT u.id,u.name,u.email,u.role,u.status,u.phone,u.org,u.year,u.designation,u.experience,u.linkedin,u.bio,u.topics,u.days,u.hours,
+        `SELECT u.id,u.name,u.email,u.role,u.demo,u.status,u.phone,u.org,u.year,u.designation,u.experience,u.linkedin,u.bio,u.topics,u.days,u.hours,
  EXISTS(SELECT 1 FROM rock_resumes WHERE owner=u.id) resume FROM rock_sessions s JOIN rock_users u ON u.id=s.account WHERE digest=$1 AND expires>now() AND status='active'`,
         [hash(token)]
       )

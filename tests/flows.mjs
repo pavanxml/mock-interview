@@ -63,6 +63,11 @@ try {
     await run('', 'register', admin, 201);
   else throw Error('Use an empty disposable test database');
   await run('a', 'login', admin);
+  await run('a', 'logout', {});
+  await run('', 'login', { ...admin, email: 'admin', password: 'wrong' }, 401);
+  await run('', 'login', { ...student, email: 'admin' }, 401);
+  await run('a', 'login', { ...admin, email: 'admin' });
+  assert.equal((await run('a', 'overview')).user.email, admin.email.toLowerCase());
   await run('', 'register', admin, 409);
   for (const p of [student, mentor]) await run('', 'register', p, 201);
   const issued = await run('', 'register', other, 201);
@@ -86,6 +91,32 @@ try {
   await run('a', 'resume/' + m.id);
   const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
   const booking = { id: m.id, topic: 'React', hour: 12, date, amount: 0, minutes: 30 };
+  const demoStudent = { ...create('student', 'DemoStudent'), demo: true };
+  const demoMentor = { ...create('interviewer', 'DemoMentor'), demo: true };
+  await run('s', 'register', demoStudent, 403);
+  await run('a', 'register', { ...admin, demo: true }, 403);
+  await run('a', 'register', demoStudent, 201);
+  await run('a', 'register', demoMentor, 201);
+  const pair = (await run('a', 'overview')).people.filter((p) => p.demo);
+  assert.equal(pair.length, 2);
+  const demoId = pair.find((p) => p.role === 'interviewer').id;
+  await run('a', 'application', { id: demoId, status: 'active' });
+  await run('ds', 'login', demoStudent);
+  await run('di', 'login', demoMentor);
+  assert.deepEqual(
+    (await run('ds', 'overview')).people.map((p) => p.id),
+    [demoId]
+  );
+  assert.deepEqual(
+    (await run('s', 'overview')).people.map((p) => p.id),
+    [m.id]
+  );
+  await run('ds', 'book', booking, 400);
+  await run('s', 'book', { ...booking, id: demoId }, 400);
+  await run('ds', 'book', { ...booking, id: demoId });
+  assert.equal((await run('di', 'overview')).bookings.length, 1);
+  assert.equal((await run('s', 'overview')).slots[demoId], undefined);
+  console.log('PASS single admin alias and two-way demo booking isolation');
   await run('s', 'book', { ...booking, hour: 6 }, 400);
   await run('s', 'book', booking);
   await run('o', 'book', booking, 409);
@@ -126,6 +157,7 @@ try {
   };
   await run('s', 'settings', settings, 403);
   await run('a', 'settings', settings);
+  assert.equal((await run('ds', 'overview')).plan.enabled, false);
   await run('s', 'book', { ...booking, hour: 13 }, 409);
   await run('s', 'book', { ...booking, hour: 13, amount: 150 });
   const paid = (await run('s', 'overview')).bookings[0];

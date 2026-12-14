@@ -26,6 +26,11 @@ async function initialize() {
  topics text[] NOT NULL DEFAULT '{}',days int[] NOT NULL DEFAULT '{}',hours int[] NOT NULL DEFAULT '{}',
  status text NOT NULL CHECK(status IN ('active','pending','rejected')), created timestamptz NOT NULL DEFAULT now(), UNIQUE(email,role));
  CREATE UNIQUE INDEX IF NOT EXISTS rock_first_admin ON rock_users(role) WHERE role='admin';
+ DO $$ BEGIN
+   IF NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='rock_users'::regclass AND attname='demo' AND NOT attisdropped) THEN
+     ALTER TABLE rock_users ADD COLUMN demo boolean NOT NULL DEFAULT false;
+   END IF;
+ END $$;
  CREATE TABLE IF NOT EXISTS rock_recovery(account uuid PRIMARY KEY REFERENCES rock_users(id) ON DELETE CASCADE,digest text NOT NULL);
  CREATE TABLE IF NOT EXISTS rock_resumes(owner uuid PRIMARY KEY REFERENCES rock_users(id),pdf bytea NOT NULL);
  CREATE TABLE IF NOT EXISTS rock_sessions(digest text PRIMARY KEY, account uuid NOT NULL REFERENCES rock_users(id), expires timestamptz NOT NULL);
