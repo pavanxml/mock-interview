@@ -115,6 +115,12 @@
   border-radius: clamp(25px, 2.5vw, 44px);
   box-shadow: 0 20px 56px #00173847;
 }
+@media (min-width: 901px) {
+  .auth-panel:has(.signin) {
+    max-width: clamp(430px, 32vw, 480px);
+    padding-inline: clamp(26px, 2.5vw, 38px);
+  }
+}
 .dark .auth-panel {
   background: linear-gradient(155deg, #102f51, #081e37 65%, #0a2947);
   border-color: #4175a0;

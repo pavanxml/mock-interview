@@ -13,8 +13,7 @@
   height: 36px;
 }
 .theme-toggle,
-.topbar a,
-.topbar button,
+.topbar .icon-action,
 .menu .close {
   min-width: 42px;
   height: 42px;
@@ -242,160 +241,6 @@ small {
   color: var(--primary);
 }
 
-/* Workspace navigation */
-.shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-}
-.sidebar,
-.menu {
-  padding: 0 13px 16px;
-  background:
-    radial-gradient(ellipse at 120% 0, #0b547a 0, transparent 35%),
-    linear-gradient(165deg, #031a34, #062e55 80%, #034a77);
-  color: #e9f4f6;
-  border-right: 1px solid #ffffff12;
-}
-.dark :is(.sidebar, .menu) {
-  background: linear-gradient(160deg, #001226, #082746);
-}
-.sidebar {
-  height: 100dvh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #347296 transparent;
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-}
-.sidebar .rock-brand,
-.menu .rock-brand {
-  height: 60px;
-  font-size: 19px;
-  padding-inline: 8px;
-  color: white;
-}
-:is(.sidebar, .menu) .rock-brand img {
-  width: 33px;
-  height: 33px;
-}
-.sidebar > small {
-  margin: 24px 0 11px 13px;
-  color: #a4c2dd;
-  font-size: 11px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  font-weight: 500;
-}
-.shell nav {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-bottom: 18px;
-}
-.shell nav a,
-.logout {
-  display: flex;
-  align-items: center;
-  color: #d0e1f2;
-  gap: 12px;
-  font-weight: 500;
-  font-size: 14px;
-  border-radius: 7px;
-  padding: 11px 13px;
-}
-.shell nav a:hover,
-.logout:hover {
-  background: #ffffff0d;
-  color: white;
-}
-.shell nav a.active {
-  background: #114a74;
-  color: #ffffff;
-  font-weight: 600;
-}
-.shell nav a.active svg {
-  color: #52e3ff;
-}
-.logout {
-  margin-top: auto;
-  width: 100%;
-  border-top: 1px solid #ffffff1a;
-}
-.menu {
-  margin: 0;
-  border: 0;
-  width: min(318px, 93vw);
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  padding-top: 5px;
-}
-.menu::backdrop {
-  background: #0b1d2a89;
-}
-.menu .close {
-  color: white;
-  background: #ffffff0d;
-}
-.menu nav {
-  margin-top: 12px;
-}
-.topbar {
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
-}
-.topbar > div {
-  height: 59px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: var(--edge);
-}
-.topbar .row {
-  gap: 4px;
-  flex-wrap: nowrap;
-}
-.trail,
-.phone-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--muted-foreground);
-  font-size: 14px;
-}
-.trail strong {
-  font-weight: 500;
-  color: var(--foreground);
-}
-.phone-title {
-  display: none;
-}
-.topbar a.avatar {
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--primary);
-  font-weight: 600;
-  margin-left: 8px;
-  font-size: 15px;
-  height: 36px;
-  min-width: 36px;
-}
-.topbar .avatar:hover {
-  box-shadow: 0 0 0 2px var(--ring);
-}
-.shell {
-  --edge: clamp(20px, 1.9vw, 36px);
-}
-.workspace {
-  padding: 21px var(--edge) 44px;
-}
-.narrow {
-  max-width: 780px;
-  margin: auto;
-}
 .page-heading {
   margin-bottom: 18px;
 }
@@ -544,40 +389,12 @@ small {
   font-size: 20px;
   font-weight: 600;
 }
-.interview-row {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1.2fr) minmax(164px, 0.95fr) minmax(152px, 0.9fr) auto;
-  gap: 14px;
-}
-.interview-row > :first-child {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 14px;
-}
 .session h2 {
   font-size: 18px;
 }
 .session p {
   margin-top: 3px;
   font-size: 14px;
-}
-.session-time,
-.session-state {
-  font-size: 14px;
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-}
-.session-time strong,
-.session-state strong {
-  font-weight: 500;
-}
-.session-time svg {
-  color: var(--muted-foreground);
-}
-.session-state strong {
-  padding-left: 8px;
 }
 .session .pill {
   color: var(--warning);
@@ -609,8 +426,7 @@ small {
   flex-wrap: wrap;
 }
 .toolbar .with-icon {
-  flex: 1 1 235px;
-  max-width: 430px;
+  flex: 1;
 }
 .toolbar .with-icon input,
 .toolbar select {
@@ -630,23 +446,6 @@ small {
   margin-left: auto;
 }
 @media (max-width: 1120px) {
-  .interview-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .interview-row > .primary,
-  .interview-row > .secondary {
-    justify-self: end;
-  }
-  .session-state {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .session-state strong {
-    padding: 0;
-  }
   .stat {
     padding: 15px;
     gap: 10px;
@@ -655,48 +454,7 @@ small {
     display: none;
   }
 }
-@media (min-width: 971px) and (max-height: 680px) {
-  .sidebar > small {
-    margin-block: 14px 7px;
-  }
-  .sidebar nav a,
-  .sidebar .logout {
-    padding-block: 8px;
-  }
-  .sidebar nav {
-    gap: 2px;
-    padding-bottom: 10px;
-  }
-}
 @media (max-width: 970px) {
-  .shell {
-    display: block;
-    --edge: 18px;
-  }
-  .sidebar,
-  .trail {
-    display: none;
-  }
-  .phone-title {
-    display: flex;
-    gap: 4px;
-  }
-  .phone-title a {
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    color: var(--foreground);
-  }
-  .topbar > div {
-    height: 56px;
-    padding-inline: 5px 13px;
-  }
-  .topbar .row {
-    gap: 0;
-  }
-  .topbar a.avatar {
-    margin-left: 4px;
-  }
   .stack input:not([type='checkbox']),
   .stack select,
   .stack textarea,
@@ -745,8 +503,6 @@ small {
     gap: 7px;
   }
   .stat {
-    flex-direction: column;
-    align-items: flex-start;
     gap: 7px;
     padding: 11px 9px;
   }
@@ -764,24 +520,6 @@ small {
   .stat-icon svg {
     width: 17px;
   }
-  .between.mt-3 {
-    margin-top: 0;
-  }
-  .interview-row {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 11px;
-  }
-  .session-time {
-    gap: 2px;
-  }
-  .session-time small {
-    font-size: 12px;
-  }
-  .session-state {
-    justify-content: space-between;
-  }
   .session .pill {
     font-size: 12px;
   }
@@ -792,17 +530,8 @@ small {
     width: 33px;
     height: 33px;
   }
-  .toolbar .with-icon {
-    max-width: none;
-  }
 }
 @media (max-width: 375px) {
-  .phone-title a {
-    font-size: 16px;
-  }
-  .phone-title {
-    gap: 0;
-  }
   .stat {
     padding: 9px 7px;
   }
@@ -820,12 +549,7 @@ small {
 :is(.sidebar, .menu, .splash) .rock-brand b {
   color: #2cd7ff;
 }
-.sidebar .rock-brand {
-  border-bottom: 1px solid #ffffff1f;
-}
-.shell nav a.active {
-  box-shadow: inset 3px 0 #2accff;
-}
+
 .recovery {
   padding: 16px;
   background: var(--tint);

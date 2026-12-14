@@ -1,9 +1,10 @@
+import { summary } from './bookings';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { type DB, ensure, transaction } from './database';
-import { type Role, homes, type Person } from './model';
+import { type Role, homes, type Person, type Summary } from './model';
 export const cookieName = 'rock_session';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const derive = promisify(scrypt);
@@ -31,13 +32,16 @@ export async function current(db: DB, token: string) {
     ).rows[0] || null
   );
 }
-export async function requireSession(role?: Role) {
+export async function requireWorkspace(role?: Role) {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token) redirect('/?role=' + (role || 'student'));
-  const user = await transaction((db) => current(db, token));
-  if (!user) redirect('/?role=' + (role || 'student'));
-  if (role && role !== user.role) redirect(homes[user.role]);
-  return user;
+  return transaction(async (db) => {
+    const user = await current(db, token);
+    if (!user) redirect('/?role=' + (role || 'student'));
+    if (role && role !== user.role) redirect(homes[user.role]);
+    // Serialize PostgreSQL timestamps the same way as the overview endpoint.
+    return JSON.parse(JSON.stringify(await summary(db, user))) as Summary;
+  });
 }
 // Run in a separate transaction so rejected logins still count.
 export async function limit(key: string, max: number) {

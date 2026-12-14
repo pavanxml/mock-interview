@@ -58,7 +58,7 @@ async function initialize() {
     db.release();
   }
 }
-export async function transaction<T>(work: (db: DB) => Promise<T>): Promise<T> {
+async function readyPool() {
   const url = process.env.DATABASE_URL;
   ensure(url, 'The database is not connected yet. Please try again later.', 503);
   pool ??= new Pool({
@@ -73,7 +73,17 @@ export async function transaction<T>(work: (db: DB) => Promise<T>): Promise<T> {
     throw e;
   });
   await initialized;
-  const db = await pool.connect();
+  return pool;
+}
+
+export async function revokeSession(digest: string) {
+  const ready = await readyPool();
+  await ready.query('DELETE FROM rock_sessions WHERE digest=$1', [digest]);
+}
+
+export async function transaction<T>(work: (db: DB) => Promise<T>): Promise<T> {
+  const ready = await readyPool();
+  const db = await ready.connect();
   try {
     await db.query('BEGIN');
     const result = await work(db);

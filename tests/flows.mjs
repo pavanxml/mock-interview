@@ -201,9 +201,33 @@ try {
     'PASS recovery, account and role isolation, single-use codes, session invalidation and replacement'
   );
   await run('', 'reset', { ...data, code: '00000000' }, 400);
+  for (const [role, path, label] of [
+    ['a', '/admin-dashboard?tab=security', 'Search activity or date'],
+    ['i', '/interviewer-portal?tab=availability', 'Schedule preview'],
+    ['s', '/student-dashboard?tab=profile', 'Account recovery'],
+    ['s', '/student-interview-booking', 'Review request'],
+    ['s', '/notifications', 'Notifications'],
+  ]) {
+    const page = await fetch(site + path, {
+      headers: { cookie: accounts[role] },
+      redirect: 'manual',
+    });
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    for (const element of [label, 'Search workspace', 'Account menu'])
+      assert(html.includes(element), path + ' missing ' + element);
+    assert(!html.includes('class="trail"'));
+  }
+  console.log('PASS authenticated first render for all roles, booking and notifications');
   const session = accounts.s;
   await run('s', 'logout', {});
   accounts.s = session;
+  const locked = await fetch(site + '/student-dashboard', {
+    headers: { cookie: session },
+    redirect: 'manual',
+  });
+  assert.equal(locked.status, 307);
+  assert.match(locked.headers.get('location'), /role=student/);
   await run('s', 'overview', null, 401);
   const adminCode = await run('a', 'recovery-code', { current: password });
   const updatedPassword = randomBytes(16).toString('hex');

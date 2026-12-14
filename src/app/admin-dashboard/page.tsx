@@ -1,6 +1,6 @@
-import { requireSession } from '@/lib/session';
+import { requireWorkspace } from '@/lib/session';
 import Workspace from '@/components/Workspace';
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const user = await requireSession('admin');
-  return <Workspace role={user.role} tab={(await searchParams).tab || 'overview'} />;
+  const data = await requireWorkspace('admin');
+  return <Workspace initial={data} tab={(await searchParams).tab || 'overview'} />;
 }

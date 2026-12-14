@@ -1,9 +1,11 @@
 'use client';
+import { Calendar, dayLabel, indiaDate } from './Calendar';
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowRight,
-  CalendarClock,
+  Clock3,
+  CalendarDays,
   CalendarX,
   Download,
   Video,
@@ -32,9 +34,13 @@ export function Empty({ title, detail }: { title: string; detail: string }) {
     </div>
   );
 }
-export function Scheduler({ data, act }: { data: Summary; act: Act }) {
-  const [topic, choose] = useState(''),
-    [id, select] = useState(''),
+export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; mentorId: string }) {
+  const [requestedId, requestedTopic] = mentorId.split(':');
+  const match = data.people.find((p) => p.id === requestedId);
+  const [topic, choose] = useState(
+      match?.topics.includes(requestedTopic) ? requestedTopic : match?.topics[0] || ''
+    ),
+    [id, select] = useState(match?.id || ''),
     [minutes, duration] = useState(30),
     [date, day] = useState(''),
     [hour, time] = useState(0);
@@ -55,12 +61,13 @@ export function Scheduler({ data, act }: { data: Summary; act: Act }) {
       }) || []
     );
   }
-  const days = dates().filter(
+  const range = dates();
+  const days = range.filter(
     (d) => person?.days.includes(new Date(d).getUTCDay()) && slots(d).length
   );
   if (done)
     return (
-      <div className="panel narrow stack">
+      <div className="panel stack justify-items-start">
         <CheckCircle2 size={34} className="text-success" />
         <h2>Request sent</h2>
         <p>
@@ -79,47 +86,59 @@ export function Scheduler({ data, act }: { data: Summary; act: Act }) {
         detail="Interview topics and times appear here once an admin approves an interviewer."
       />
     );
+  const current = days.includes(date) ? date : days[0] || '';
+  const ready = !!person && !!current && current === date && slots(current).includes(hour);
   return (
     <form
-      className="panel narrow stack"
+      className="schedule-grid"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await act('book', { id, topic, date, hour, minutes, amount }, 'Interview requested'))
+        if (
+          ready &&
+          (await act('book', { id, topic, date, hour, minutes, amount }, 'Interview requested'))
+        )
           setDone(true);
       }}
     >
-      <h2>Choose your interview</h2>
-      <label>
-        Topic
-        <select
-          value={topic}
-          required
-          onChange={(e) => {
-            choose(e.target.value);
-            select('');
-            day('');
-            time(0);
-          }}
-        >
-          <option value="">Select a topic</option>
-          {options.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
-      {topic && (
+      <section className="panel stack">
+        <h2>
+          <span className="step">1</span> Interview details
+        </h2>
+        <label>
+          Topic
+          <select
+            value={topic}
+            required
+            onChange={(e) => {
+              const next = e.target.value;
+              choose(next);
+              const choices = data.people.filter((p) => p.topics.includes(next));
+              select(
+                choices.some((p) => p.id === id) ? id : choices.length === 1 ? choices[0].id : ''
+              );
+              day('');
+              time(0);
+            }}
+          >
+            <option value="">Select a topic</option>
+            {options.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
         <label>
           Interviewer
           <select
             required
             value={id}
+            disabled={!topic}
             onChange={(e) => {
               select(e.target.value);
               day('');
               time(0);
             }}
           >
-            <option value="">Select an interviewer</option>
+            <option value="">{topic ? 'Select an interviewer' : 'Choose a topic first'}</option>
             {mentors.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} · {m.org}
@@ -127,10 +146,8 @@ export function Scheduler({ data, act }: { data: Summary; act: Act }) {
             ))}
           </select>
         </label>
-      )}
-      {person && (
-        <>
-          <div className="panel">
+        {person && (
+          <div className="mentor-bio">
             <h3>
               {person.designation} at {person.org}
             </h3>
@@ -138,86 +155,108 @@ export function Scheduler({ data, act }: { data: Summary; act: Act }) {
               {person.experience} experience · {person.bio}
             </p>
           </div>
-          <label>
-            Duration
-            <select value={minutes} onChange={(e) => duration(Number(e.target.value))}>
-              {durations.map((m) => (
-                <option key={m} value={m}>
-                  {m} minutes
-                </option>
+        )}
+        <fieldset>
+          <legend>Duration</legend>
+          <div className="chips duration">
+            {durations.map((m) => (
+              <label key={m}>
+                <input
+                  type="radio"
+                  name="minutes"
+                  checked={minutes === m}
+                  onChange={() => duration(m)}
+                />
+                <span>{m} min</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      <section className="panel stack">
+        <h2>
+          <span className="step">2</span> Date &amp; time
+        </h2>
+        <Calendar
+          key={id + ':' + days[0]}
+          selected={current}
+          onSelect={(d) => {
+            day(d);
+            time(0);
+          }}
+          marked={days}
+          enabled={days}
+          range={range}
+        />
+        {!person ? (
+          <p>Select an interviewer to see available dates.</p>
+        ) : days.length ? (
+          <fieldset>
+            <legend>{dayLabel(current)} · IST</legend>
+            <div className="chips slot-options">
+              {slots(current).map((h) => (
+                <label key={h}>
+                  <input
+                    name="hour"
+                    type="radio"
+                    required
+                    checked={ready && hour === h}
+                    onChange={() => {
+                      day(current);
+                      time(h);
+                    }}
+                  />
+                  <span>{hourLabel(h)}</span>
+                </label>
               ))}
-            </select>
-          </label>
-          {days.length ? (
-            <label>
-              Available dates · India time
-              <select
-                value={date}
-                required
-                onChange={(e) => {
-                  day(e.target.value);
-                  time(0);
-                }}
-              >
-                <option value="">Select a date</option>
-                {days.map((d) => (
-                  <option value={d} key={d}>
-                    {new Date(d).toLocaleDateString('en-IN', {
-                      timeZone: 'Asia/Kolkata',
-                      weekday: 'long',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p>No open times in the next 14 days. Try a different interviewer.</p>
-          )}
-          {date && days.includes(date) && (
-            <fieldset>
-              <legend>Start time · IST</legend>
-              <div className="chips">
-                {slots(date).map((h) => (
-                  <label key={h}>
-                    <input
-                      type="radio"
-                      name="hour"
-                      required
-                      checked={h === hour}
-                      onChange={() => time(h)}
-                    />
-                    <span>{hourLabel(h)}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {date && hour > 0 && days.includes(date) && slots(date).includes(hour) && (
-            <>
-              <div className="panel">
-                <div className="between">
-                  <strong>
-                    {topic} · {minutes} min
-                  </strong>
-                  <strong>{money(amount)}</strong>
-                </div>
-                <p>{dateLabel(slotKey(date, hour))}</p>
-                <p>
-                  Your résumé will be shared with {person.name}.{' '}
-                  {amount
-                    ? 'Pay via UPI after acceptance. An admin will verify your transfer.'
-                    : 'No payment required.'}
-                </p>
-              </div>
-              <button className="primary">
-                Request interview <ArrowRight size={17} />
-              </button>
-            </>
-          )}
-        </>
-      )}
+            </div>
+          </fieldset>
+        ) : (
+          <p>No open times in the next 14 days. Try another interviewer.</p>
+        )}
+      </section>
+      <section className="panel stack request-summary">
+        <h2>
+          <span className="step">3</span> Review request
+        </h2>
+        <dl>
+          <div>
+            <dt>Topic</dt>
+            <dd>{topic || '—'}</dd>
+          </div>
+          <div>
+            <dt>Interviewer</dt>
+            <dd>{person?.name || '—'}</dd>
+          </div>
+          <div>
+            <dt>Date</dt>
+            <dd>{current ? dayLabel(current) : '—'}</dd>
+          </div>
+          <div>
+            <dt>Start time</dt>
+            <dd>{ready ? hourLabel(hour) + ' IST' : '—'}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{minutes} min</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>{money(amount)}</dd>
+          </div>
+        </dl>
+        <p>
+          {person && data.user.resume
+            ? 'Your résumé will be shared with ' + person.name + '. '
+            : ''}
+          {amount
+            ? 'Pay via UPI after acceptance. An admin will verify your transfer.'
+            : 'No payment required.'}
+        </p>
+        <button disabled={!ready} className="primary">
+          Request interview <ArrowRight size={17} />
+        </button>
+      </section>
     </form>
   );
 }
@@ -283,61 +322,61 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
     act('booking', { id: b.id, action, ...more }, 'Booking updated');
   return (
     <article className="panel stack session">
-      <div className="interview-row">
-        <div className="row">
-          <div className="date-tile">
-            <small>
-              {new Date(b.starts).toLocaleDateString('en-IN', {
-                timeZone: 'Asia/Kolkata',
-                month: 'short',
-              })}
-            </small>
-            <strong>
-              {new Date(b.starts).toLocaleDateString('en-IN', {
-                timeZone: 'Asia/Kolkata',
-                day: 'numeric',
-              })}
-            </strong>
-          </div>
-          <div>
-            <h2>{b.topic}</h2>
-            <p>
-              {admin
-                ? b.candidate + ' with ' + b.mentor
-                : student
-                  ? 'With ' + b.mentor
-                  : 'With ' + b.candidate}
-            </p>
-          </div>
-        </div>
-        <div className="session-time">
-          <div className="row">
-            <CalendarClock size={16} />
-            <strong>
-              {new Date(b.starts).toLocaleTimeString('en-IN', {
-                timeZone: 'Asia/Kolkata',
-                hour: 'numeric',
-                minute: '2-digit',
-              })}{' '}
-              IST · {b.minutes} min
-            </strong>
-          </div>
+      <div className="session-head">
+        <div className="date-tile">
           <small>
             {new Date(b.starts).toLocaleDateString('en-IN', {
               timeZone: 'Asia/Kolkata',
-              day: 'numeric',
               month: 'short',
-              year: 'numeric',
-            })}{' '}
-            · #{b.id.slice(0, 8)}
+            })}
           </small>
-        </div>
-        <div className="session-state">
-          <span className={'pill ' + b.state}>{statusLabels[b.state]}</span>
           <strong>
-            {money(b.amount)} {b.paid ? '· Paid' : ''}
+            {new Date(b.starts).toLocaleDateString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              day: 'numeric',
+            })}
           </strong>
         </div>
+        <div>
+          <h2>{b.topic}</h2>
+          <p>
+            {admin
+              ? b.candidate + ' with ' + b.mentor
+              : 'With ' + (student ? b.mentor : b.candidate)}
+          </p>
+        </div>
+        <div className="session-label">
+          <span className={'pill ' + b.state}>{statusLabels[b.state]}</span>
+          <small>#{b.id.slice(0, 8)}</small>
+        </div>
+      </div>
+      <div className="session-meta">
+        <span>
+          <CalendarDays size={16} />
+          {dayLabel(indiaDate(Date.parse(b.starts)))}
+        </span>
+        <span>
+          <Clock3 size={16} />
+          {new Date(b.starts).toLocaleTimeString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: 'numeric',
+            minute: '2-digit',
+          })}{' '}
+          IST · {b.minutes} min
+        </span>
+        <strong>
+          {money(b.amount)} {b.paid ? '· Paid' : ''}
+        </strong>
+      </div>
+      <div className="session-buttons">
+        {mentor &&
+          b.resume &&
+          ['requested', 'accepted', 'checking', 'scheduled'].includes(b.state) && (
+            <a href={'/api/v1/resume/' + b.student} className="secondary">
+              <Download size={15} />
+              Candidate résumé
+            </a>
+          )}
         {student && b.state === 'requested' && (
           <button
             className="secondary"
@@ -350,22 +389,13 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
         )}
         {b.state === 'scheduled' && b.meeting && (
           <a className="primary" href={b.meeting} target="_blank" rel="noopener noreferrer">
-            <Video size={18} />
-            Join meeting
+            <Video size={17} /> Join meeting
           </a>
         )}
       </div>
-      {mentor &&
-        b.resume &&
-        ['requested', 'accepted', 'checking', 'scheduled'].includes(b.state) && (
-          <a href={'/api/v1/resume/' + b.student} className="row text-sm">
-            <Download size={15} />
-            Candidate résumé
-          </a>
-        )}
       {b.state === 'requested' && mentor && (
         <form
-          className="stack"
+          className="stack accept-request"
           onSubmit={(e) => {
             e.preventDefault();
             change('accept', { meeting: new FormData(e.currentTarget).get('meeting') });
@@ -480,8 +510,10 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
           <small>Feedback opens after the session ends.</small>
         ))}
       {b.feedback && (
-        <div className="panel">
-          <h3>Feedback · {b.score}/10</h3>
+        <div className="report">
+          <h3>
+            Feedback <span>{b.score}/10</span>
+          </h3>
           <p>{b.feedback}</p>
           <a
             className="text-link"
@@ -493,13 +525,13 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
               )
             }
           >
-            Download report
+            <Download size={15} /> Download report
           </a>
         </div>
       )}
       {b.rating ? (
         <div>
-          <h3 className="row">
+          <h3 className="row rating">
             <Star size={16} /> Review · {b.rating}/5
           </h3>
           <p>{b.review}</p>

@@ -1,123 +1,51 @@
 'use client';
-import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode, type FormEvent } from 'react';
 import {
   Bell,
+  Activity,
+  RotateCcw,
   Search,
-  LogOut,
-  RefreshCw,
   Plus,
   Download,
   Trash2,
   LoaderCircle,
-  UserRound,
-  LayoutDashboard,
-  GraduationCap,
-  CalendarCheck,
-  MessageSquareText,
-  Star,
-  Clock3,
+  ArrowUpRight,
   Wallet,
-  BadgeCheck,
-  Users,
-  BriefcaseBusiness,
-  SlidersHorizontal,
-  Activity,
   CalendarDays,
-  Inbox,
-  Menu,
-  X,
-  type LucideIcon,
   ChevronRight,
+  UserRound,
+  LockKeyhole,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { request, pdf } from '@/lib/api';
-import {
-  homes,
-  type Role,
-  type Person,
-  type Summary,
-  dateLabel,
-  money,
-  statusLabels,
-} from '@/lib/model';
-import { Availability, availability, Details, Password } from './Fields';
+import { homes, type Person, type Summary, dateLabel, statusLabels } from '@/lib/model';
+import { Details, Password } from './Fields';
 import { type Act, Empty, Interview, Scheduler } from './Booking';
-import ThemeToggle from './ui/ThemeToggle';
-import Brand from './Brand';
+import WorkspaceNav, { icons, labels, workspaceTab, initials } from './WorkspaceNav';
+import { Agenda, AvailabilityEditor, dayLabel, indiaDate } from './Calendar';
 import { RecoverySettings } from './Recovery';
 
-const labels: Record<string, string> = {
-  overview: 'Overview',
-  upcoming: 'Bookings',
-  history: 'History',
-  feedback: 'Feedback',
-  payments: 'Payments',
-  reviews: 'Reviews',
-  profile: 'Account',
-  availability: 'Availability',
-  requests: 'Requests',
-  approvals: 'Applications',
-  students: 'Students',
-  interviewers: 'Interviewers',
-  settings: 'UPI settings',
-  security: 'Activity',
-  notifications: 'Notifications',
-  book: 'Book an interview',
-};
-const icons: Record<string, LucideIcon> = {
-  overview: LayoutDashboard,
-  upcoming: CalendarCheck,
-  history: Clock3,
-  feedback: MessageSquareText,
-  payments: Wallet,
-  reviews: Star,
-  profile: UserRound,
-  availability: CalendarDays,
-  requests: Inbox,
-  approvals: BadgeCheck,
-  students: GraduationCap,
-  interviewers: BriefcaseBusiness,
-  settings: SlidersHorizontal,
-  security: Activity,
-  notifications: Bell,
-};
-const sections = {
-  student: ['overview', 'upcoming', 'history', 'feedback', 'payments', 'reviews', 'profile'],
-  interviewer: [
-    'overview',
-    'requests',
-    'upcoming',
-    'availability',
-    'feedback',
-    'payments',
-    'reviews',
-    'profile',
-  ],
-  admin: [
-    'overview',
-    'approvals',
-    'interviewers',
-    'students',
-    'upcoming',
-    'payments',
-    'reviews',
-    'settings',
-    'security',
-    'profile',
-  ],
-};
 function Applicant({ p, act }: { p: Person; act: Act }) {
   return (
-    <article className="panel stack">
-      <div className="between">
-        <h2>{p.name}</h2>
-        <span className="pill">{p.status}</span>
+    <article className="panel stack directory-entry">
+      <div className="identity">
+        <span className="portrait">{initials(p.name)}</span>
+        <div>
+          <h2>{p.name}</h2>
+          <p>{p.email}</p>
+        </div>
+        <span className={'pill capitalize ' + p.status}>{p.status}</span>
       </div>
       <div>
         <h3>{[p.designation, p.org, p.experience, p.year].filter(Boolean).join(' · ')}</h3>
-        <p>{p.email}</p>
         {p.bio && <p>{p.bio}</p>}
-        <p>{p.topics.join(' · ')}</p>
+        {!!p.topics.length && (
+          <div className="row open-times">
+            {p.topics.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+        )}
       </div>
       <div className="row">
         {p.linkedin && (
@@ -172,43 +100,58 @@ function Account({ user, act }: { user: Person; act: Act }) {
     }
   }
   return (
-    <div className="stack narrow">
-      <div className="panel">
-        <h2>{user.name}</h2>
-        <p>{user.email}</p>
+    <div className="stack">
+      <div className="panel identity">
+        <span className="portrait">{initials(user.name)}</span>
+        <div>
+          <h2>{user.name}</h2>
+          <p>{user.email}</p>
+        </div>
+        <span className="pill capitalize">{user.role}</span>
       </div>
-      {user.role !== 'admin' && (
-        <form onSubmit={save} className="panel stack">
-          <h2>Profile</h2>
-          <Details student={user.role === 'student'} user={user} />
-          {user.resume && <a href={'/api/v1/resume/' + user.id}>Download my résumé</a>}
-          <button className="primary">Save profile</button>
-        </form>
-      )}
-      <form
-        className="panel stack"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const f = new FormData(form);
-          if (f.get('password') !== f.get('confirm')) return toast.error('Passwords must match.');
-          if (
-            await act(
-              'password',
-              { current: f.get('current'), password: f.get('password') },
-              'Password changed. Other sessions signed out.'
-            )
-          )
-            form.reset();
-        }}
-      >
-        <h2>Change password</h2>
-        <Password name="current" label="Current password" />
-        <Password create label="New password" />
-        <Password name="confirm" create label="Confirm password" />
-        <button className="secondary">Change password</button>
-      </form>
-      <RecoverySettings />
+      <div className="account-grid">
+        {user.role !== 'admin' && (
+          <form onSubmit={save} className="panel stack">
+            <h2>
+              <UserRound size={18} />
+              Profile
+            </h2>
+            <Details student={user.role === 'student'} user={user} />
+            {user.resume && <a href={'/api/v1/resume/' + user.id}>Download my résumé</a>}
+            <button className="primary">Save profile</button>
+          </form>
+        )}
+        <div className={user.role === 'admin' ? 'contents' : 'stack'}>
+          <form
+            className="panel stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              if (f.get('password') !== f.get('confirm'))
+                return toast.error('Passwords must match.');
+              if (
+                await act(
+                  'password',
+                  { current: f.get('current'), password: f.get('password') },
+                  'Password changed. Other sessions signed out.'
+                )
+              )
+                form.reset();
+            }}
+          >
+            <h2>
+              <LockKeyhole size={18} />
+              Change password
+            </h2>
+            <Password name="current" label="Current password" />
+            <Password create label="New password" />
+            <Password name="confirm" create label="Confirm password" />
+            <button className="secondary">Change password</button>
+          </form>
+          <RecoverySettings />
+        </div>
+      </div>
     </div>
   );
 }
@@ -216,7 +159,7 @@ function Payments({ data, act }: { data: Summary; act: Act }) {
   const [enabled, enable] = useState(data.plan.enabled);
   return (
     <form
-      className="panel narrow stack"
+      className="panel stack payment-settings"
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -298,15 +241,11 @@ function ListTools({
   placeholder,
   query,
   changeQuery,
-  matches,
-  total,
   filter,
 }: {
   placeholder: string;
   query: string;
   changeQuery: (text: string) => void;
-  matches: number;
-  total: number;
   filter?: { states: string[]; selected: string; select: (status: string) => void };
 }) {
   const filtering = query || filter?.selected;
@@ -339,26 +278,34 @@ function ListTools({
       {filtering && (
         <button
           type="button"
-          className="text-link"
+          className="secondary reset-filters"
           onClick={() => {
             changeQuery('');
             filter?.select('');
           }}
         >
-          Reset
+          <RotateCcw size={16} /> Reset
         </button>
       )}
-      <small aria-live="polite">
-        {filtering ? matches + ' of ' : ''}
-        {total} {total === 1 ? 'result' : 'results'}
-      </small>
     </div>
   );
 }
 
-function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
+function Content({
+  tab,
+  data,
+  act,
+  filter,
+}: {
+  tab: string;
+  data: Summary;
+  act: Act;
+  filter: string;
+}) {
   const { user, bookings, notices, people } = data;
-  const [query, changeQuery] = useState('');
+  const [query, changeQuery] = useState(filter);
+  const results = useRef<HTMLDivElement>(null);
+  const [date, pick] = useState('');
   const [selected, select] = useState('');
   const keyword = query.trim().toLowerCase();
   const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(keyword);
@@ -368,121 +315,203 @@ function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
     ['requested', 'scheduled', 'accepted', 'checking'].includes(b.state)
   );
   const pending = people.filter((p) => p.status === 'pending');
-  if (tab === 'profile') return <Account user={user} act={act} />;
-  if (tab === 'book' && student) return <Scheduler data={data} act={act} />;
-  if (tab === 'settings' && admin) return <Payments data={data} act={act} />;
-  if (tab === 'availability' && user.role === 'interviewer')
+  function page(children: ReactNode, total?: number, found = total) {
+    const role = user.role,
+      home = homes[role],
+      Icon = icons[tab];
+    const hints: Record<string, string> = {
+      overview: admin
+        ? 'Review applications, bookings and payments.'
+        : student
+          ? 'Keep track of your interviews and feedback.'
+          : 'Manage your requests and upcoming sessions.',
+      book: 'Choose a topic, interviewer and time. All times are in IST.',
+      availability: 'Set your weekly hours and preview the next 14 days.',
+      requests: 'Review student requests and add a meeting link when you accept.',
+      upcoming: admin
+        ? 'Track interview requests, schedules and outcomes.'
+        : 'Manage your requests and scheduled interviews.',
+      history: 'Review previous interviews and cancelled requests.',
+      payments: admin
+        ? 'Check transfer references against your bank records.'
+        : 'Track payment status for your interviews.',
+      feedback: student
+        ? 'Review your scores and download interviewer feedback.'
+        : 'Share scores and feedback after each interview.',
+      reviews: student
+        ? 'Rate your completed interviews and share your experience.'
+        : 'Read student ratings and comments.',
+      approvals: 'Review interviewer profiles before approving access.',
+      students: 'Find registered students and view their profiles.',
+      interviewers: 'Find interviewers by name, organization or topic.',
+      profile: 'Manage your profile, password and recovery code.',
+      settings: 'Manage pricing and the recipient for new transfers.',
+      security: 'Review recent administrative actions in India time.',
+      notifications: 'Review updates and manage your unread messages.',
+    };
     return (
-      <form
-        className="panel narrow stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          try {
-            act('availability', availability(new FormData(e.currentTarget)), 'Availability saved');
-          } catch (ex) {
-            toast.error((ex as Error).message);
-          }
-        }}
-      >
-        <h2>Weekly availability</h2>
-        <p>
-          Choose recurring one-hour slots for the next 14 days. Existing bookings stay in place.
-        </p>
-        <Availability user={user} />
-        <button className="primary">Save availability</button>
-      </form>
-    );
-  if (tab === 'notifications')
-    return notices.length ? (
-      <div className="stack">
-        {notices.some((n) => !n.seen) && (
+      <>
+        <header className="page-heading panel">
+          <span className="page-symbol">
+            <Icon size={21} />
+          </span>
           <div>
-            <button
-              className="secondary"
-              onClick={() => act('notifications', {}, 'Notifications marked read')}
-            >
-              Mark all read
-            </button>
-          </div>
-        )}
-        {notices.map((n) => (
-          <article key={n.id} className="panel between">
-            <div>
-              <h3>{n.body}</h3>
-              <small>{dateLabel(n.created)}</small>
-            </div>
-            <div className="row">
-              {!n.seen && (
-                <button
-                  className="secondary"
-                  onClick={() => act('notifications', { id: n.id }, 'Marked read')}
-                >
-                  Mark read
-                </button>
+            <div className="title-line">
+              <h1>{tab === 'overview' ? 'Hello, ' + user.name.split(' ')[0] : labels[tab]}</h1>
+              {total !== undefined && (
+                <span className="result-count" aria-live="polite">
+                  {found !== total ? found + ' of ' : ''}
+                  {total} {total === 1 ? 'result' : 'results'}
+                </span>
               )}
+            </div>
+            <p>{hints[tab]}</p>
+          </div>
+          {role === 'student' && tab !== 'book' && (
+            <a className="primary" href="/student-interview-booking">
+              <Plus size={17} />
+              Book interview
+            </a>
+          )}
+          {role === 'interviewer' && tab === 'overview' && (
+            <a className="primary" href={home + '?tab=availability'}>
+              <CalendarDays size={17} />
+              Edit availability
+            </a>
+          )}
+        </header>
+
+        {children}
+      </>
+    );
+  }
+  if (tab === 'profile') return page(<Account user={user} act={act} />);
+  if (tab === 'book' && student) return page(<Scheduler data={data} act={act} mentorId={filter} />);
+  if (tab === 'settings' && admin) return page(<Payments data={data} act={act} />);
+  if (tab === 'availability' && user.role === 'interviewer')
+    return page(<AvailabilityEditor data={data} act={act} />);
+  if (tab === 'notifications')
+    return page(
+      notices.length ? (
+        <div className="stack">
+          {notices.some((n) => !n.seen) && (
+            <div>
               <button
                 className="secondary"
-                aria-label="Remove notification"
-                onClick={() => act('notifications', { id: n.id, remove: true }, 'Removed')}
+                onClick={() => act('notifications', {}, 'Notifications marked read')}
               >
-                <Trash2 size={16} />
+                Mark all read
               </button>
             </div>
-          </article>
-        ))}
-      </div>
-    ) : (
-      <Empty title="You’re all caught up" detail="New activity will appear here." />
+          )}
+          {notices.map((n) => (
+            <article key={n.id} className={'panel between notice-card' + (n.seen ? '' : ' new')}>
+              <div>
+                <h3>{n.body}</h3>
+                <small>{dateLabel(n.created)}</small>
+              </div>
+              <div className="row">
+                {!n.seen && (
+                  <button
+                    className="secondary"
+                    onClick={() => act('notifications', { id: n.id }, 'Marked read')}
+                  >
+                    Mark read
+                  </button>
+                )}
+                <button
+                  className="secondary"
+                  aria-label="Remove notification"
+                  onClick={() => act('notifications', { id: n.id, remove: true }, 'Removed')}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <Empty title="You’re all caught up" detail="New activity will appear here." />
+      ),
+      notices.length
     );
-  if (admin && tab === 'security')
-    return (
+  if (admin && tab === 'security') {
+    const found = data.audit.filter((a) => matches(a.body, dateLabel(a.created)));
+    return page(
       <div className="stack">
-        {data.audit.map((a, i) => (
-          <div key={i} className="panel between">
-            <strong>{a.body}</strong>
-            <small>{dateLabel(a.created)}</small>
-          </div>
-        ))}
-      </div>
+        {data.audit.length > 0 && (
+          <ListTools
+            placeholder="Search activity or date"
+            query={query}
+            changeQuery={changeQuery}
+          />
+        )}
+        {found.length ? (
+          <ol className="panel activity-list">
+            {found.map((a, i) => (
+              <li key={i}>
+                <Activity size={16} />
+                <span>{a.body}</span>
+                <time dateTime={a.created}>{dateLabel(a.created)}</time>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <Empty
+            title={query ? 'No matching activity' : 'No activity yet'}
+            detail={
+              query ? 'Try another date or action.' : 'New administrative actions will appear here.'
+            }
+          />
+        )}
+      </div>,
+      data.audit.length,
+      found.length
     );
+  }
   if (admin && ['approvals', 'interviewers', 'students'].includes(tab)) {
     const rows =
       tab === 'approvals'
         ? pending
         : people.filter((p) => p.role + 's' === tab && p.status !== 'pending');
     const found = rows.filter((p) => matches(p.name, p.email, p.org, ...p.topics));
-    return rows.length ? (
-      <div className="stack">
-        <ListTools
-          placeholder="Search by name, email or organization"
-          query={query}
-          changeQuery={changeQuery}
-          matches={found.length}
-          total={rows.length}
-        />
-        {found.length ? (
-          <div className="grid-cards">
-            {found.map((p) => (
-              <Applicant key={p.id} p={p} act={act} />
-            ))}
-          </div>
-        ) : (
-          <Empty
-            title="No matching profiles"
-            detail="Try a different name, email or organization."
+    return page(
+      rows.length ? (
+        <div className="stack">
+          <ListTools
+            placeholder="Search by name, email or organization"
+            query={query}
+            changeQuery={changeQuery}
           />
-        )}
-      </div>
-    ) : (
-      <Empty
-        title={tab === 'approvals' ? 'No pending applications' : 'No ' + tab + ' yet'}
-        detail="Profiles appear here after registration and review."
-      />
+          {found.length ? (
+            <div className="grid-cards">
+              {found.map((p) => (
+                <Applicant key={p.id} p={p} act={act} />
+              ))}
+            </div>
+          ) : (
+            <Empty
+              title="No matching profiles"
+              detail="Try a different name, email or organization."
+            />
+          )}
+        </div>
+      ) : (
+        <Empty
+          title={tab === 'approvals' ? 'No pending applications' : 'No ' + tab + ' yet'}
+          detail="Profiles appear here after registration and review."
+        />
+      ),
+      rows.length,
+      found.length
     );
   }
   const list =
     tab === 'overview'
-      ? active.slice(0, 5)
+      ? active
+          .filter((b) => !date || indiaDate(Date.parse(b.starts)) === date)
+          .sort((a, b) => a.starts.localeCompare(b.starts))
+          .slice(0, date ? undefined : 5)
       : tab === 'history'
         ? bookings.filter((b) => !active.includes(b))
         : tab === 'requests'
@@ -505,161 +534,274 @@ function Content({ tab, data, act }: { tab: string; data: Summary; act: Act }) {
       )
     : list;
   const total = bookings.reduce((sum, b) => sum + (b.paid ? b.amount : 0), 0);
-  const stats = admin
+  const stats: [string, number | string, string][] = admin
     ? [
         ['Applications', pending.length, 'approvals'],
+        ['Active bookings', active.length, 'upcoming'],
         ['To verify', bookings.filter((b) => b.state === 'checking').length, 'payments'],
-        ['Verified', money(total), 'payments'],
+        ['Verified', '₹' + total.toLocaleString('en-IN'), 'payments'],
       ]
     : [
-        ['Active', active.length, 'upcoming'],
-        ['Completed', bookings.filter((b) => b.feedback).length, 'feedback'],
-        ['Unread', notices.filter((n) => !n.seen).length, 'notifications'],
+        ['Active bookings', active.length, 'upcoming'],
+        ['Feedback', bookings.filter((b) => b.feedback).length, 'feedback'],
+        student
+          ? ['Past interviews', bookings.filter((b) => b.state === 'completed').length, 'history']
+          : ['New requests', active.filter((b) => b.state === 'requested').length, 'requests'],
+        ['Unread alerts', notices.filter((n) => !n.seen).length, 'notifications'],
       ];
-  return (
+  return page(
     <div className="stack">
       {tab === 'overview' && (
-        <>
-          <div className="stats">
-            {stats.map(([label, count, path]) => (
-              <a
-                key={label}
-                className="panel stat"
-                href={
-                  path === 'notifications' ? '/notifications' : homes[user.role] + '?tab=' + path
-                }
-              >
+        <div className="stats">
+          {stats.map(([label, count, path]) => {
+            const StatIcon = icons[path];
+            return (
+              <a key={label} className="panel stat" href={homes[user.role] + '?tab=' + path}>
                 <span className="stat-icon">
-                  {path === 'notifications' ? (
-                    <Bell />
-                  ) : path === 'approvals' ? (
-                    <Users />
-                  ) : path === 'payments' ? (
-                    <Wallet />
-                  ) : path === 'feedback' ? (
-                    <BadgeCheck />
-                  ) : (
-                    <CalendarDays />
-                  )}
+                  <StatIcon size={21} />
                 </span>
                 <div>
                   <small>{label}</small>
-                  <h2 className="mt-2">{label === 'Verified' && !total ? '₹0' : count}</h2>
+                  <h2>{count}</h2>
                 </div>
-                <ChevronRight className="text-primary" size={19} />
+                <ArrowUpRight size={16} />
               </a>
-            ))}
-          </div>
-          <div className="between mt-3">
-            <h2>Recent bookings</h2>
-            <a className="text-link" href={homes[user.role] + '?tab=upcoming'}>
-              View all <ChevronRight size={16} />
-            </a>
-          </div>
-        </>
-      )}
-      {tab === 'payments' && (
-        <div className="panel">
-          <h2>Verified transfers · ₹{total.toLocaleString('en-IN')}</h2>
-          <p>
-            {admin
-              ? 'Match each pending transfer with your bank records.'
-              : student
-                ? 'Only transfers confirmed by the admin count toward your total.'
-                : 'This shows verified student payments for your sessions. Payouts are handled separately.'}
-          </p>
+            );
+          })}
         </div>
       )}
-      {searchable && list.length > 0 && (
-        <ListTools
-          placeholder="Search by topic, name, date or ID"
-          query={query}
-          changeQuery={changeQuery}
-          matches={filtered.length}
-          total={list.length}
-          filter={{
-            states: [...new Set([...list.map((b) => b.state), ...(selected ? [selected] : [])])],
-            selected,
-            select,
-          }}
-        />
-      )}
-      {filtered.length ? (
-        filtered.map((b) => <Interview key={b.id} b={b} data={data} act={act} />)
-      ) : list.length ? (
-        <Empty
-          title="No matching interviews"
-          detail="Change the search or reset the filters to see all results."
-        />
-      ) : (
-        <Empty
-          title={
-            tab === 'overview' ? 'No active bookings' : 'No ' + labels[tab].toLowerCase() + ' yet'
-          }
-          detail={
-            student && tab === 'overview'
-              ? 'Book your first mock interview to get started.'
-              : 'Updates will appear here as interviews progress.'
-          }
-        />
-      )}
-    </div>
+      <div className={tab === 'overview' ? 'overview-grid' : 'contents'}>
+        <div className="stack booking-list" ref={results}>
+          {tab === 'overview' && (
+            <div className="between section-title">
+              <h2>{date ? dayLabel(date) : 'Upcoming interviews'}</h2>
+              <a className="text-link" href={homes[user.role] + '?tab=upcoming'}>
+                View all <ChevronRight size={16} />
+              </a>
+            </div>
+          )}
+          {tab === 'payments' && (
+            <div className="panel transfer-total">
+              <span className="stat-icon">
+                <Wallet size={21} />
+              </span>
+              <div>
+                <h2>Verified transfers · ₹{total.toLocaleString('en-IN')}</h2>
+                <p>
+                  {admin
+                    ? 'Match each pending transfer with your bank records.'
+                    : student
+                      ? 'Only transfers confirmed by the admin count toward your total.'
+                      : 'This shows verified student payments for your sessions. Payouts are handled separately.'}
+                </p>
+              </div>
+            </div>
+          )}
+          {searchable && list.length > 0 && (
+            <ListTools
+              placeholder="Search by topic, name, date or ID"
+              query={query}
+              changeQuery={changeQuery}
+              filter={{
+                states: [
+                  ...new Set([...list.map((b) => b.state), ...(selected ? [selected] : [])]),
+                ],
+                selected,
+                select,
+              }}
+            />
+          )}
+          {filtered.length ? (
+            <div className={tab === 'overview' ? 'stack' : 'session-cards'}>
+              {filtered.map((b) => (
+                <Interview key={b.id} b={b} data={data} act={act} />
+              ))}
+            </div>
+          ) : list.length ? (
+            <Empty
+              title="No matching interviews"
+              detail="Change the search or reset the filters to see all results."
+            />
+          ) : (
+            <Empty
+              title={
+                date
+                  ? 'No interviews on this date'
+                  : tab === 'overview'
+                    ? 'No active bookings'
+                    : 'No ' + labels[tab].toLowerCase() + ' yet'
+              }
+              detail={
+                date
+                  ? 'Choose a different day or clear the date filter.'
+                  : student && tab === 'overview'
+                    ? 'Book your first mock interview to get started.'
+                    : 'Updates will appear here as interviews progress.'
+              }
+            />
+          )}
+          {tab === 'overview' && (
+            <section className="panel update-card">
+              <div className="between section-title">
+                <h2>
+                  <Bell size={17} /> Recent updates
+                </h2>
+                <a className="text-link" href="/notifications">
+                  View all <ChevronRight size={16} />
+                </a>
+              </div>
+              {notices.length ? (
+                notices.slice(0, 3).map((n) => (
+                  <div key={n.id} className={n.seen ? 'seen' : ''}>
+                    <i />
+                    <span>{n.body}</span>
+                    <small>{dateLabel(n.created)}</small>
+                  </div>
+                ))
+              ) : (
+                <p>Your booking and account notifications will appear here.</p>
+              )}
+            </section>
+          )}
+        </div>
+        {tab === 'overview' && (
+          <Agenda
+            bookings={active}
+            filter={date}
+            onSelect={(value) => {
+              pick(value);
+              if (results.current && results.current.getBoundingClientRect().top < 0)
+                results.current.scrollIntoView({ block: 'start' });
+            }}
+          />
+        )}
+      </div>
+    </div>,
+    searchable ? list.length : undefined,
+    filtered.length
   );
 }
-export default function Workspace({ role, tab }: { role: Role; tab: string }) {
-  const [data, update] = useState<Summary | null>(null),
-    [error, fail] = useState(''),
-    [busy, loading] = useState(false);
-  const lock = useRef(false);
-  const latest = useRef(0);
-  const load = useCallback(async () => {
+export default function Workspace({ initial, tab }: { initial: Summary; tab: string }) {
+  const [data, update] = useState(initial);
+  const { role, id } = initial.user,
+    home = homes[role];
+  const [view, setView] = useState({ tab: workspaceTab(role, tab), filter: '' });
+  const { tab: selected, filter } = view;
+  const [error, fail] = useState('');
+  const [busy, loading] = useState(false),
+    [refreshing, refresh] = useState(false),
+    [leaving, leave] = useState(false);
+  const lock = useRef(false),
+    latest = useRef(0),
+    fetching = useRef(false),
+    checked = useRef(Date.now());
+  const main = useRef<HTMLElement>(null);
+
+  function go(next: string, filter = '') {
+    const tab = workspaceTab(role, next);
+    if (selected !== tab || filter !== view.filter)
+      window.history.pushState({ filter }, '', home + '?tab=' + tab);
+    setView({ tab, filter });
+    main.current?.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    function restore(e: PopStateEvent) {
+      const path = location.pathname;
+      const tab =
+        path === '/notifications'
+          ? 'notifications'
+          : path === '/student-interview-booking'
+            ? 'book'
+            : new URLSearchParams(location.search).get('tab') || 'overview';
+      setView({
+        tab: workspaceTab(role, tab),
+        filter: typeof e.state?.filter === 'string' ? e.state.filter : '',
+      });
+      main.current?.scrollTo(0, 0);
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [role]);
+
+  const fetchOverview = useCallback(async () => {
+    if (fetching.current) return;
     const own = ++latest.current;
+    fetching.current = true;
+    refresh(true);
     try {
       const next = await request('overview');
       if (own !== latest.current) return;
-      if (next.user.role !== role) {
+      if (next.user.id !== id || next.user.role !== role) {
         location.replace(homes[next.user.role]);
         return;
       }
       update(next);
+      checked.current = Date.now();
       fail('');
     } catch (e) {
       if (own === latest.current) fail((e as Error).message);
+    } finally {
+      if (own === latest.current) {
+        refresh(false);
+        fetching.current = false;
+      }
     }
-  }, [role]);
+  }, [role, id]);
+  const load = useCallback(() => {
+    if (!lock.current) return fetchOverview();
+  }, [fetchOverview]);
   useEffect(() => {
-    load();
-    const refresh = () => {
-      if (!lock.current && document.visibilityState === 'visible') load();
+    const sync = () => {
+      if (document.visibilityState === 'visible' && Date.now() - checked.current > 5000) load();
     };
-    const timer = setInterval(refresh, 60000);
-    window.addEventListener('focus', refresh);
-    window.addEventListener('online', refresh);
+    const resume = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    const timer = setInterval(sync, error ? 6000 : 60000);
+    window.addEventListener('focus', sync);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('online', load);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-      window.removeEventListener('online', refresh);
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('online', load);
     };
-  }, [load]);
-  useEffect(() => {
-    if (!error) return;
-    const id = setTimeout(load, 6000);
-    return () => clearTimeout(id);
-  }, [error, load]);
+  }, [load, error]);
   const act: Act = async (path, payload, message) => {
-    if (lock.current) return false;
+    if (lock.current) {
+      toast.info('Please wait for the current change to finish.');
+      return false;
+    }
     lock.current = true;
     loading(true);
+    latest.current++;
+    fetching.current = false;
+    refresh(false);
+    if (path === 'logout') leave(true);
     try {
       await request(path, payload);
       if (path === 'logout') {
-        location.replace('/');
+        location.replace('/?role=' + role);
         return true;
       }
       toast.success(message);
-      await load();
+      if (path === 'notifications') {
+        const { id, remove } = payload as { id?: string; remove?: boolean };
+        update((prev) => ({
+          ...prev,
+          notices: prev.notices
+            .filter((n) => !remove || n.id !== id)
+            .map((n) => (!id || id === n.id ? { ...n, seen: true } : n)),
+        }));
+      } else {
+        await fetchOverview();
+      }
       return true;
     } catch (e) {
+      // If someone else took a slot, immediately show the remaining choices.
+      if (path === 'book') void fetchOverview();
+      leave(false);
       toast.error((e as Error).message);
       return false;
     } finally {
@@ -667,143 +809,34 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
       lock.current = false;
     }
   };
-  const selected =
-    sections[role].includes(tab) ||
-    tab === 'notifications' ||
-    (role === 'student' && tab === 'book')
-      ? tab
-      : 'overview';
-  const home = homes[role];
-  const menu = useRef<HTMLDialogElement>(null);
-  const links = (
-    <nav aria-label="Workspace">
-      {sections[role].map((k) => {
-        const Icon = icons[k];
-        return (
-          <a
-            key={k}
-            className={selected === k ? 'active' : ''}
-            href={home + '?tab=' + k}
-            aria-current={selected === k ? 'page' : undefined}
-          >
-            <Icon size={19} />
-            {labels[k]}
-            {k === 'requests' && data?.bookings.some((b) => b.state === 'requested') && (
-              <span className="ml-auto rounded-full w-2 h-2 bg-orange-400" />
-            )}
-          </a>
-        );
-      })}
-    </nav>
-  );
-  const signOut = (
-    <button className="logout" onClick={() => act('logout', {}, '')}>
-      <LogOut size={19} />
-      Sign out
-    </button>
-  );
-  const portrait = (
-    <a className="avatar" aria-label="My account" href={home + '?tab=profile'}>
-      {data?.user.name.slice(0, 1).toUpperCase() || <UserRound size={16} />}
-    </a>
-  );
+  if (leaving)
+    return (
+      <main className="signing-out" role="status">
+        <LoaderCircle className="animate-spin" size={20} /> Signing out…
+      </main>
+    );
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <a href={home}>
-          <Brand />
-        </a>
-        <small>{role} workspace</small>
-        {links}
-        {signOut}
-      </aside>
-      <dialog className="menu" ref={menu}>
-        <div className="between">
-          <Brand />
-          <button className="close" aria-label="Close menu" onClick={() => menu.current?.close()}>
-            <X size={17} />
-          </button>
-        </div>
-        {links}
-        {signOut}
-      </dialog>
-      <div className="min-w-0">
-        <header className="topbar">
-          <div>
-            <div className="phone-title">
-              <button aria-label="Open menu" onClick={() => menu.current?.showModal()}>
-                <Menu size={21} />
-              </button>
-              <a href={home}>Rock Interviews</a>
-            </div>
-            <div className="trail">
-              <span className="capitalize">{role} workspace</span>
-              <ChevronRight size={16} />
-              <strong>{labels[selected]}</strong>
-            </div>
-            <div className="row">
-              <button title="Refresh" aria-label="Refresh" onClick={load}>
-                <RefreshCw size={17} />
-              </button>
-              <ThemeToggle />
-              <a className="relative" href="/notifications" aria-label="Notifications">
-                <Bell size={20} />
-                {data?.notices.some((n) => !n.seen) && (
-                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500" />
-                )}
-              </a>
-              {portrait}
-            </div>
+    <WorkspaceNav
+      data={data}
+      selected={selected}
+      go={go}
+      act={act}
+      load={load}
+      refreshing={refreshing}
+    >
+      <main className="workspace" ref={main}>
+        {error && (
+          <div role="alert" className="sync-note">
+            Reconnecting… Showing your last update.{' '}
+            <button className="text-link" onClick={load}>
+              Retry
+            </button>
           </div>
-        </header>
-        <main className="workspace">
-          <div className="between page-heading">
-            <div>
-              <h1>
-                {selected === 'overview' && data
-                  ? 'Hello, ' + data.user.name.split(' ')[0]
-                  : labels[selected]}
-              </h1>
-              {selected === 'overview' && (
-                <p>
-                  {role === 'admin'
-                    ? 'Review applications, bookings and payments.'
-                    : role === 'student'
-                      ? 'Keep track of your interviews and feedback.'
-                      : 'Manage your requests and upcoming sessions.'}
-                </p>
-              )}
-            </div>
-            {role === 'student' && selected !== 'book' && (
-              <a className="primary" href="/student-interview-booking">
-                <Plus size={17} />
-                Book interview
-              </a>
-            )}
-            {role === 'interviewer' && selected === 'overview' && (
-              <a className="primary" href={home + '?tab=availability'}>
-                <CalendarDays size={17} />
-                Edit availability
-              </a>
-            )}
-          </div>
-          {error && (
-            <div role="alert" className="sync-note">
-              {data ? 'Reconnecting… Showing your last update.' : error}{' '}
-              <button className="text-link" onClick={load}>
-                Retry
-              </button>
-            </div>
-          )}
-          {data ? (
-            <fieldset disabled={busy} className="min-w-0">
-              <Content key={selected} tab={selected} data={data} act={act} />
-            </fieldset>
-          ) : (
-            !error && <LoaderCircle aria-label="Loading" className="animate-spin mx-auto mt-12" />
-          )}
-        </main>
-      </div>
-    </div>
+        )}
+        <fieldset disabled={busy} className="min-w-0">
+          <Content key={selected + filter} tab={selected} filter={filter} data={data} act={act} />
+        </fieldset>
+      </main>
+    </WorkspaceNav>
   );
 }

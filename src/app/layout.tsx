@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-sans/latin-700.css';
 import '../styles/tailwind.css';
 import '../styles/rock.css';
 import '../styles/access.css';
+import '../styles/workspace.css';
 import { Toaster } from 'sonner';
 export const metadata: Metadata = {
   title: 'Rock Interviews | Live mock interviews',
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{const t=localStorage.getItem('interviewhub_theme');document.documentElement.classList.toggle('dark',t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)}catch{}",
+              "try{const t=localStorage.getItem('interviewhub_theme');document.documentElement.classList.toggle('dark',t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)}catch{}try{document.documentElement.classList.toggle('rock-compact',sessionStorage.getItem('rock_sidebar')==='compact')}catch{}",
           }}
         />
         {children}

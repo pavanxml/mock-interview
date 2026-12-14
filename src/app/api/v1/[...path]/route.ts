@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { transaction, Problem, ensure } from '@/lib/database';
+import { transaction, revokeSession, Problem, ensure } from '@/lib/database';
 import { current, cookieName, hash, limit, verify } from '@/lib/session';
 import { login, register, account, resetPassword, newRecoveryCode } from '@/lib/accounts';
 import { book, updateBooking, summary } from '@/lib/bookings';
@@ -64,19 +64,26 @@ async function handle(req: NextRequest, ctx: Context) {
         await limit(op + ':' + identity, 10);
       }
     }
+    function sessionResponse(value: string) {
+      const res = json({ success: true });
+      res.cookies.set(cookieName, value, {
+        path: '/',
+        sameSite: 'lax',
+        httpOnly: true,
+        secure: !!process.env.VERCEL || req.nextUrl.protocol === 'https:',
+        ...(value ? (body.remember === true ? { maxAge: 43200 } : {}) : { maxAge: 0 }),
+      });
+      return res;
+    }
+    if (op === 'logout') {
+      if (token) await revokeSession(hash(token));
+      return sessionResponse('');
+    }
     return await transaction(async (db) => {
-      if (op === 'login' || op === 'logout') {
-        const value = op === 'login' ? await login(db, body) : '';
+      if (op === 'login') {
+        const value = await login(db, body);
         if (token) await db.query('DELETE FROM rock_sessions WHERE digest=$1', [hash(token)]);
-        const res = json({ success: true });
-        res.cookies.set(cookieName, value, {
-          path: '/',
-          sameSite: 'lax',
-          httpOnly: true,
-          secure: !!process.env.VERCEL || req.nextUrl.protocol === 'https:',
-          ...(value ? (body.remember === true ? { maxAge: 43200 } : {}) : { maxAge: 0 }),
-        });
-        return res;
+        return sessionResponse(value);
       }
       if (op === 'register') {
         const demo = body.demo === true;
