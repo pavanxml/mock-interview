@@ -126,7 +126,9 @@ export function Agenda({
         <h2>
           <CalendarDays size={19} /> Calendar
         </h2>
-        <small>IST</small>
+        <small className="zone">
+          <Clock3 size={13} /> IST
+        </small>
       </div>
       <Calendar selected={filter} onSelect={onSelect} marked={marked} />
       <div className="between calendar-key">
@@ -201,7 +203,7 @@ export function AvailabilityEditor({ data, act }: { data: Summary; act: Act }) {
           <h2>
             <CalendarDays size={19} /> Schedule preview
           </h2>
-          <small>Next 14 days</small>
+          <small className="zone">Next 14 days</small>
         </div>
         <Calendar range={range} selected={day} onSelect={pick} marked={available} enabled={range} />
         <div className="calendar-key">

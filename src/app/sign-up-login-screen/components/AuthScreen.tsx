@@ -2,8 +2,8 @@
 import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
-  Sparkles,
-  Check,
+  ChevronLeft,
+  ChevronRight,
   ArrowLeft,
   BriefcaseBusiness,
   GraduationCap,
@@ -23,6 +23,69 @@ const roles = [
   { id: 'interviewer', name: 'Interviewer', Icon: BriefcaseBusiness },
   { id: 'admin', name: 'Admin', Icon: ShieldCheck },
 ] as const;
+const slides = [
+  [
+    'Practice today.',
+    'Own the interview.',
+    'Meet one-on-one with an interviewer and get specific feedback on your answers.',
+  ],
+  [
+    'Your next session.',
+    'On your schedule.',
+    'Choose a topic, find an interviewer and pick a time that fits your day.',
+  ],
+  [
+    'See your progress.',
+    'Know what’s next.',
+    'Review your scores and revisit past feedback before your next interview.',
+  ],
+] as const;
+
+function Welcome() {
+  const [slide, select] = useState(0);
+  const [lead, accent, detail] = slides[slide];
+  return (
+    <aside className="splash" aria-label="About Rock Interviews">
+      <Brand />
+      <div className="pitch" aria-live="polite" aria-atomic="true">
+        <div key={slide}>
+          <p>
+            {lead}
+            <em>{accent}</em>
+          </p>
+          <div className="intro">{detail}</div>
+        </div>
+      </div>
+      <div className="scene-controls" role="group" aria-label="Interview highlights">
+        <div className="scene-dots">
+          {slides.map(([title], i) => (
+            <button
+              key={title}
+              aria-label={title}
+              aria-pressed={i === slide}
+              onClick={() => select(i)}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label="Previous highlight"
+          onClick={() => select((slide + slides.length - 1) % slides.length)}
+        >
+          <ChevronLeft size={19} />
+        </button>
+        <button
+          type="button"
+          aria-label="Next highlight"
+          onClick={() => select((slide + 1) % slides.length)}
+        >
+          <ChevronRight size={19} />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
 export default function AuthScreen({ initial, setup }: { initial: Role; setup: boolean }) {
   const [role, setRole] = useState<Role>(initial),
     [signup, setSignup] = useState(setup),
@@ -79,46 +142,10 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
   }
   return (
     <main className="auth">
-      <aside className="splash" aria-label="About Rock Interviews">
-        <Brand />
-        <div className="pitch">
-          <span className="eyebrow">
-            <Sparkles size={18} />
-            Live mock interviews
-          </span>
-          <p>
-            Prepare. Practice.
-            <br />
-            <em>
-              Get hired.
-              <svg aria-hidden="true" viewBox="0 0 200 16" fill="currentColor">
-                <path d="M3 11Q95 -7 198 8Q109 4 9 15Q-3 16 3 11Z" />
-              </svg>
-            </em>
-          </p>
-          <div className="intro">
-            Meet an interviewer one-on-one and get personal feedback on your answers.
-          </div>
-          <ul>
-            {[
-              'Choose your interview topic',
-              'Book a time that works for you',
-              'Review your scores and feedback',
-            ].map((line) => (
-              <li key={line}>
-                <Check strokeWidth={3} />
-                {line}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
+      <Welcome />
       <section className="entry">
         <div className={'auth-panel' + (signup ? ' create' : '')}>
-          <header>
-            <Brand />
-            <ThemeToggle />
-          </header>
+          <ThemeToggle />
           {recoveryCode ? (
             <div className="stack">
               <CheckCircle2 className="text-primary" size={42} />
@@ -149,22 +176,17 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                     <ArrowLeft size={16} /> Back to sign in
                   </button>
                   <h1>Reset your password</h1>
-                  <p>
-                    Enter the private code you saved for your {role} account. You can replace it
-                    under Account if you still know your password.
-                  </p>
+                  <p>Enter the recovery code you saved for your {role} account.</p>
                 </>
               ) : (
                 <>
-                  <h1>
-                    Welcome back <span aria-hidden="true">👋</span>
-                  </h1>
+                  <h1>Welcome back</h1>
                   <p>
                     {student
-                      ? 'Log in to continue your interview practice.'
+                      ? 'Sign in to your student workspace.'
                       : admin
-                        ? 'Log in to your admin workspace.'
-                        : 'Log in to your interviewer workspace.'}
+                        ? 'Sign in to your admin workspace.'
+                        : 'Sign in to your interviewer workspace.'}
                   </p>
                   <div className="roles" role="group" aria-label="Sign in as">
                     {roles.map(({ id, name, Icon }) => (
@@ -229,7 +251,7 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
                     <LoaderCircle className="animate-spin" size={19} />
                   ) : (
                     <>
-                      {reset ? 'Reset password' : 'Log in'}
+                      {reset ? 'Reset password' : 'Sign in'}
                       <ArrowRight size={18} />
                     </>
                   )}

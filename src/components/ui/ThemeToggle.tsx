@@ -7,19 +7,18 @@ export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem('interviewhub_theme');
-    const shouldUseDark = stored
-      ? stored === 'dark'
-      : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setDark(shouldUseDark);
-    document.documentElement.classList.toggle('dark', shouldUseDark);
+    setDark(document.documentElement.classList.contains('dark'));
   }, []);
 
   const toggleTheme = () => {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
-    window.localStorage.setItem('interviewhub_theme', next ? 'dark' : 'light');
+    try {
+      window.localStorage.setItem('interviewhub_theme', next ? 'dark' : 'light');
+    } catch {
+      // Allow theme changes even when browser storage is restricted.
+    }
   };
 
   return (

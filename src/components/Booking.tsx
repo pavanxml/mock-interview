@@ -1,12 +1,18 @@
 'use client';
 import { Calendar, dayLabel, indiaDate } from './Calendar';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowRight,
   Clock3,
   CalendarDays,
   CalendarX,
+  type LucideIcon,
+  CircleCheck,
+  Sparkle,
+  UsersRound,
+  ClipboardList,
+  Timer,
   Download,
   Video,
   Star,
@@ -25,22 +31,48 @@ import {
 } from '@/lib/model';
 export type Act = (path: string, data: object, message: string) => Promise<boolean>;
 
-export function Empty({ title, detail }: { title: string; detail: string }) {
+export function Empty({
+  title,
+  detail,
+  icon: Icon = CalendarX,
+  children,
+}: {
+  title: string;
+  detail: string;
+  icon?: LucideIcon;
+  children?: ReactNode;
+}) {
   return (
     <div className="panel empty">
-      <CalendarX size={36} />
-      <h2>{title}</h2>
-      <p>{detail}</p>
+      <div className="empty-art" aria-hidden="true">
+        <span>
+          <Icon size={28} />
+        </span>
+        <Sparkle size={14} />
+        <Sparkle size={10} />
+      </div>
+      <div>
+        <h2>{title}</h2>
+        <p>{detail}</p>
+      </div>
+      {children}
     </div>
   );
 }
 export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; mentorId: string }) {
   const [requestedId, requestedTopic] = mentorId.split(':');
   const match = data.people.find((p) => p.id === requestedId);
-  const [topic, choose] = useState(
-      match?.topics.includes(requestedTopic) ? requestedTopic : match?.topics[0] || ''
+  const matching = data.people.filter((p) => p.topics.includes(requestedTopic));
+  const chosenTopic =
+    matching.length && !requestedId
+      ? requestedTopic
+      : match?.topics.includes(requestedTopic)
+        ? requestedTopic
+        : match?.topics[0] || '';
+  const [topic, choose] = useState(chosenTopic),
+    [id, select] = useState(
+      match?.id || (chosenTopic && matching.length === 1 ? matching[0].id : '')
     ),
-    [id, select] = useState(match?.id || ''),
     [minutes, duration] = useState(30),
     [date, day] = useState(''),
     [hour, time] = useState(0);
@@ -67,7 +99,7 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
   );
   if (done)
     return (
-      <div className="panel stack justify-items-start">
+      <div className="panel stack booking-sent">
         <CheckCircle2 size={34} className="text-success" />
         <h2>Request sent</h2>
         <p>
@@ -82,6 +114,7 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
   if (!options.length)
     return (
       <Empty
+        icon={UsersRound}
         title="No interviewers available yet"
         detail="Interview topics and times appear here once an admin approves an interviewer."
       />
@@ -102,7 +135,10 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
     >
       <section className="panel stack">
         <h2>
-          <span className="step">1</span> Interview details
+          <span className={'step' + (person ? ' complete' : '')}>
+            {person ? <CircleCheck size={18} /> : 1}
+          </span>{' '}
+          Interview details
         </h2>
         <label>
           Topic
@@ -149,7 +185,13 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
         {person && (
           <div className="mentor-bio">
             <h3>
-              {person.designation} at {person.org}
+              <span className="portrait">{person.name.slice(0, 1).toUpperCase()}</span>
+              <span>
+                {person.name}
+                <small>
+                  {person.designation} at {person.org}
+                </small>
+              </span>
             </h3>
             <p>
               {person.experience} experience · {person.bio}
@@ -157,7 +199,10 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
           </div>
         )}
         <fieldset>
-          <legend>Duration</legend>
+          <legend>
+            <Timer size={16} />
+            Duration
+          </legend>
           <div className="chips duration">
             {durations.map((m) => (
               <label key={m}>
@@ -175,7 +220,10 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
       </section>
       <section className="panel stack">
         <h2>
-          <span className="step">2</span> Date &amp; time
+          <span className={'step' + (ready ? ' complete' : '')}>
+            {ready ? <CircleCheck size={18} /> : 2}
+          </span>{' '}
+          Date &amp; time
         </h2>
         <Calendar
           key={id + ':' + days[0]}
@@ -215,9 +263,9 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
           <p>No open times in the next 14 days. Try another interviewer.</p>
         )}
       </section>
-      <section className="panel stack request-summary">
+      <section className="panel stack request-summary" aria-label="Interview summary">
         <h2>
-          <span className="step">3</span> Review request
+          <ClipboardList size={19} /> Review request
         </h2>
         <dl>
           <div>
@@ -321,7 +369,7 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
   const change = (action: string, more: object = {}) =>
     act('booking', { id: b.id, action, ...more }, 'Booking updated');
   return (
-    <article className="panel stack session">
+    <article className="panel stack session" data-state={b.state}>
       <div className="session-head">
         <div className="date-tile">
           <small>
@@ -514,6 +562,13 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
           <h3>
             Feedback <span>{b.score}/10</span>
           </h3>
+          {b.score != null && (
+            <div aria-hidden="true" className="score-meter">
+              {Array.from({ length: 10 }, (_, n) => (
+                <i key={n} className={n < Number(b.score) ? 'filled' : ''} />
+              ))}
+            </div>
+          )}
           <p>{b.feedback}</p>
           <a
             className="text-link"
@@ -532,7 +587,18 @@ export function Interview({ b, data, act }: { b: Booking; data: Summary; act: Ac
       {b.rating ? (
         <div>
           <h3 className="row rating">
-            <Star size={16} /> Review · {b.rating}/5
+            Student review
+            <span className="rating-stars" aria-label={b.rating + ' out of 5'}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <Star
+                  key={i}
+                  aria-hidden="true"
+                  size={15}
+                  fill={i < b.rating ? 'currentColor' : 'none'}
+                />
+              ))}
+            </span>
+            <small>{b.rating}/5</small>
           </h3>
           <p>{b.review}</p>
         </div>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 140" fill="none" stroke="#3283ce" stroke-width="1.3">
+  <defs>
+    <path id="ridge" d="M0 198C95 198 112 166 163 111S276 111 335 93C410 68 382 4 483 4S615 48 684 9"/>
+  </defs>
+  <use href="#ridge" transform="translate(-88 -99)"/>
+  <use href="#ridge" transform="translate(-80 -90)"/>
+  <use href="#ridge" transform="translate(-72 -81)"/>
+  <use href="#ridge" transform="translate(-64 -72)"/>
+  <use href="#ridge" transform="translate(-56 -63)"/>
+  <use href="#ridge" transform="translate(-48 -54)"/>
+  <use href="#ridge" transform="translate(-40 -45)"/>
+  <use href="#ridge" transform="translate(-32 -36)"/>
+  <use href="#ridge" transform="translate(-24 -27)"/>
+  <use href="#ridge" transform="translate(-16 -18)"/>
+  <use href="#ridge" transform="translate(-8 -9)"/>
+  <use href="#ridge" transform="translate(0 0)"/>
+  <use href="#ridge" transform="translate(8 9)"/>
+  <use href="#ridge" transform="translate(16 18)"/>
+  <use href="#ridge" transform="translate(24 27)"/>
+  <use href="#ridge" transform="translate(32 36)"/>
+  <use href="#ridge" transform="translate(40 45)"/>
+  <use href="#ridge" transform="translate(48 54)"/>
+  <use href="#ridge" transform="translate(56 63)"/>
+  <use href="#ridge" transform="translate(64 72)"/>
+  <use href="#ridge" transform="translate(72 81)"/>
+  <use href="#ridge" transform="translate(80 90)"/>
+</svg>

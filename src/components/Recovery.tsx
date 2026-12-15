@@ -50,7 +50,10 @@ export function RecoverySettings() {
         }
       }}
     >
-      <h2>Account recovery</h2>
+      <h2>
+        <KeyRound size={18} />
+        Account recovery
+      </h2>
       {code ? (
         <>
           <RecoveryCode code={code} />

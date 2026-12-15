@@ -202,10 +202,16 @@ try {
   );
   await run('', 'reset', { ...data, code: '00000000' }, 400);
   for (const [role, path, label] of [
+    ['a', '/admin-dashboard', 'Booking breakdown'],
     ['a', '/admin-dashboard?tab=security', 'Search activity or date'],
+    ['i', '/interviewer-portal', 'Booking breakdown'],
     ['i', '/interviewer-portal?tab=availability', 'Schedule preview'],
+    ['s', '/student-dashboard', 'Booking breakdown'],
+    ['s', '/student-dashboard?tab=feedback', 'Avg. score'],
+    ['s', '/student-dashboard?tab=reviews', 'Avg. rating'],
     ['s', '/student-dashboard?tab=profile', 'Account recovery'],
     ['s', '/student-interview-booking', 'Review request'],
+    ['s', '/student-interview-booking?topic=React', 'class="mentor-bio"'],
     ['s', '/notifications', 'Notifications'],
   ]) {
     const page = await fetch(site + path, {

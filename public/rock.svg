@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 49">
-  <defs><linearGradient id="r" x1="0" y1="0" x2=".38" y2="1"><stop stop-color="#19d8ff"/><stop offset="1" stop-color="#0063b9"/></linearGradient></defs>
-  <path fill="url(#r)" fill-rule="evenodd" d="M13 4h36c4 0 6.2 3 5.6 7l-3.8 24c-.7 4.2-3.3 6.1-7.1 6.1H17L6.4 46.2C3.4 47.6.8 45.9 1.3 42l5-31.5C7 6.3 9.6 4 13 4Zm.7 4.8a2.8 2.8 0 0 0-2.8 2.4L6.6 38.9l7-2.8h30a2.6 2.6 0 0 0 2.6-2.1L50 11c.2-1.4-.6-2.2-1.9-2.2z"/>
-  <circle cx="24" cy="19.1" r="5.8" fill="#66bffa"/>
-  <path fill="#66bffa" d="M12.9 34.3c.3-5.3 4.2-8.6 10.1-8.6s10 3.2 10 8.6z"/>
-  <path d="M34 19h8m-9 4h4" stroke="#0aa6de" stroke-width="2.1" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44" fill="none">
+<defs><linearGradient id="a" x1="5" y1="37" x2="31" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#2180ff"/><stop offset="1" stop-color="#78f4ff"/></linearGradient><linearGradient id="b" x1="31" y1="8" x2="39" y2="39" gradientUnits="userSpaceOnUse"><stop stop-color="#57e1fc"/><stop offset="1" stop-color="#3984ff"/></linearGradient></defs>
+<path fill="url(#a)" d="M1.8 36.6 21.3 4.5Q24 0 26.7 4.5l2.8 4.7-17.4 29H2.8q-2 0-1-1.6Z"/>
+<path fill="url(#b)" d="m31.8 13 14.4 23.6q1 1.6-1 1.6h-9.3l-9.3-16.5z"/>
+<path fill="#36d6e9" d="m16.8 38.2 7.3-12.1 7.1 12.1z"/>
 </svg>

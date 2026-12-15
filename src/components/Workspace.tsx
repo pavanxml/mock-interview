@@ -15,6 +15,15 @@ import {
   ChevronRight,
   UserRound,
   LockKeyhole,
+  BellRing,
+  CheckCheck,
+  ShieldCheck,
+  Building2,
+  CalendarClock,
+  ArrowRight,
+  CircleCheck,
+  SearchX,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { request, pdf } from '@/lib/api';
@@ -23,6 +32,7 @@ import { Details, Password } from './Fields';
 import { type Act, Empty, Interview, Scheduler } from './Booking';
 import WorkspaceNav, { icons, labels, workspaceTab, initials } from './WorkspaceNav';
 import { Agenda, AvailabilityEditor, dayLabel, indiaDate } from './Calendar';
+import { BookingBreakdown, ResultsStrip } from './InterviewInsights';
 import { RecoverySettings } from './Recovery';
 
 function Applicant({ p, act }: { p: Person; act: Act }) {
@@ -37,7 +47,10 @@ function Applicant({ p, act }: { p: Person; act: Act }) {
         <span className={'pill capitalize ' + p.status}>{p.status}</span>
       </div>
       <div>
-        <h3>{[p.designation, p.org, p.experience, p.year].filter(Boolean).join(' · ')}</h3>
+        <h3>
+          <Building2 size={16} />
+          {[p.designation, p.org, p.experience, p.year].filter(Boolean).join(' · ')}
+        </h3>
         {p.bio && <p>{p.bio}</p>}
         {!!p.topics.length && (
           <div className="row open-times">
@@ -101,13 +114,16 @@ function Account({ user, act }: { user: Person; act: Act }) {
   }
   return (
     <div className="stack">
-      <div className="panel identity">
+      <div className="panel identity account-identity">
         <span className="portrait">{initials(user.name)}</span>
         <div>
           <h2>{user.name}</h2>
           <p>{user.email}</p>
         </div>
-        <span className="pill capitalize">{user.role}</span>
+        <span className="pill capitalize">
+          <ShieldCheck size={15} />
+          {user.role}
+        </span>
       </div>
       <div className="account-grid">
         {user.role !== 'admin' && (
@@ -188,14 +204,18 @@ function Payments({ data, act }: { data: Summary; act: Act }) {
           (form.elements.namedItem('current') as HTMLInputElement).value = '';
       }}
     >
-      <h2>Payment preferences</h2>
+      <h2>
+        <Wallet size={19} />
+        Payment preferences
+      </h2>
       <p>
         New bookings are {data.plan.enabled ? 'paid via UPI' : 'free'}. Existing requests keep their
         original price and recipient.
       </p>
-      <label>
+      <label className="payment-mode">
         <input
           type="checkbox"
+          role="switch"
           checked={enabled}
           onChange={(e) => enable(e.target.checked)}
           className="mr-2"
@@ -291,6 +311,56 @@ function ListTools({
   );
 }
 
+function OverviewLinks({ data }: { data: Summary }) {
+  const { user, people } = data;
+  const home = homes[user.role];
+  if (user.role === 'student') {
+    const topics = [...new Set(people.flatMap((person) => person.topics))].sort().slice(0, 6);
+    if (!topics.length) return null;
+    return (
+      <section className="panel shortcuts">
+        <h2>Explore topics</h2>
+        <div className="row">
+          {topics.map((topic) => (
+            <a key={topic} href={'/student-interview-booking?topic=' + encodeURIComponent(topic)}>
+              {topic}
+              <ArrowUpRight size={14} />
+            </a>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  const admin = user.role === 'admin';
+  return (
+    <section className="panel shortcuts">
+      <h2>{admin ? 'People' : 'Your weekly schedule'}</h2>
+      <div className="row">
+        {admin ? (
+          ['students', 'interviewers'].map((k) => {
+            const Icon = icons[k];
+            return (
+              <a key={k} href={home + '?tab=' + k}>
+                <Icon size={16} />
+                {labels[k]}{' '}
+                <b>{people.filter((p) => p.role + 's' === k && p.status !== 'pending').length}</b>
+                <ArrowUpRight size={14} />
+              </a>
+            );
+          })
+        ) : (
+          <a href={home + '?tab=availability'}>
+            <CalendarClock size={16} />
+            {user.days.length} {user.days.length === 1 ? 'day' : 'days'} ·{' '}
+            {user.days.length * user.hours.length} weekly slots
+            <ArrowUpRight size={14} />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Content({
   tab,
   data,
@@ -351,13 +421,20 @@ function Content({
     };
     return (
       <>
-        <header className="page-heading panel">
-          <span className="page-symbol">
-            <Icon size={21} />
-          </span>
+        <header
+          data-page={tab}
+          className={'page-heading' + (tab === 'overview' ? ' welcome-banner' : ' inner-heading')}
+        >
+          {tab !== 'overview' && (
+            <span className="page-symbol">
+              <Icon size={21} />
+            </span>
+          )}
           <div>
             <div className="title-line">
-              <h1>{tab === 'overview' ? 'Hello, ' + user.name.split(' ')[0] : labels[tab]}</h1>
+              <h1>
+                {tab === 'overview' ? 'Welcome back, ' + user.name.split(' ')[0] : labels[tab]}
+              </h1>
               {total !== undefined && (
                 <span className="result-count" aria-live="polite">
                   {found !== total ? found + ' of ' : ''}
@@ -379,6 +456,14 @@ function Content({
               Edit availability
             </a>
           )}
+          {admin && tab === 'overview' && (
+            <a
+              className="primary"
+              href={home + '?tab=' + (pending.length ? 'approvals' : 'security')}
+            >
+              {pending.length ? 'Review applications' : 'View activity'} <ArrowRight size={17} />
+            </a>
+          )}
         </header>
 
         {children}
@@ -393,7 +478,7 @@ function Content({
   if (tab === 'notifications')
     return page(
       notices.length ? (
-        <div className="stack">
+        <div className="stack notifications-list">
           {notices.some((n) => !n.seen) && (
             <div>
               <button
@@ -406,9 +491,14 @@ function Content({
           )}
           {notices.map((n) => (
             <article key={n.id} className={'panel between notice-card' + (n.seen ? '' : ' new')}>
-              <div>
-                <h3>{n.body}</h3>
-                <small>{dateLabel(n.created)}</small>
+              <div className="notice-body">
+                <span className="stat-icon">
+                  {n.seen ? <CheckCheck size={18} /> : <BellRing size={18} />}
+                </span>
+                <div>
+                  <h3>{n.body}</h3>
+                  <small>{dateLabel(n.created)}</small>
+                </div>
               </div>
               <div className="row">
                 {!n.seen && (
@@ -431,7 +521,11 @@ function Content({
           ))}
         </div>
       ) : (
-        <Empty title="You’re all caught up" detail="New activity will appear here." />
+        <Empty
+          icon={CircleCheck}
+          title="You’re all caught up"
+          detail="New activity will appear here."
+        />
       ),
       notices.length
     );
@@ -458,6 +552,7 @@ function Content({
           </ol>
         ) : (
           <Empty
+            icon={query ? SearchX : Activity}
             title={query ? 'No matching activity' : 'No activity yet'}
             detail={
               query ? 'Try another date or action.' : 'New administrative actions will appear here.'
@@ -491,6 +586,7 @@ function Content({
             </div>
           ) : (
             <Empty
+              icon={SearchX}
               title="No matching profiles"
               detail="Try a different name, email or organization."
             />
@@ -498,6 +594,7 @@ function Content({
         </div>
       ) : (
         <Empty
+          icon={tab === 'approvals' ? ShieldCheck : Users}
           title={tab === 'approvals' ? 'No pending applications' : 'No ' + tab + ' yet'}
           detail="Profiles appear here after registration and review."
         />
@@ -557,14 +654,13 @@ function Content({
             const StatIcon = icons[path];
             return (
               <a key={label} className="panel stat" href={homes[user.role] + '?tab=' + path}>
-                <span className="stat-icon">
-                  <StatIcon size={21} />
-                </span>
                 <div>
                   <small>{label}</small>
                   <h2>{count}</h2>
                 </div>
-                <ArrowUpRight size={16} />
+                <span className="stat-icon">
+                  <StatIcon size={21} />
+                </span>
               </a>
             );
           })}
@@ -574,7 +670,10 @@ function Content({
         <div className="stack booking-list" ref={results}>
           {tab === 'overview' && (
             <div className="between section-title">
-              <h2>{date ? dayLabel(date) : 'Upcoming interviews'}</h2>
+              <h2>
+                <CalendarClock size={18} />
+                {date ? dayLabel(date) : 'Upcoming interviews'}
+              </h2>
               <a className="text-link" href={homes[user.role] + '?tab=upcoming'}>
                 View all <ChevronRight size={16} />
               </a>
@@ -596,6 +695,9 @@ function Content({
                 </p>
               </div>
             </div>
+          )}
+          {['history', 'feedback', 'reviews'].includes(tab) && (
+            <ResultsStrip bookings={filtered} tab={tab} />
           )}
           {searchable && list.length > 0 && (
             <ListTools
@@ -619,11 +721,13 @@ function Content({
             </div>
           ) : list.length ? (
             <Empty
+              icon={SearchX}
               title="No matching interviews"
               detail="Change the search or reset the filters to see all results."
             />
           ) : (
             <Empty
+              icon={tab === 'overview' ? CalendarDays : icons[tab]}
               title={
                 date
                   ? 'No interviews on this date'
@@ -634,12 +738,39 @@ function Content({
               detail={
                 date
                   ? 'Choose a different day or clear the date filter.'
-                  : student && tab === 'overview'
-                    ? 'Book your first mock interview to get started.'
-                    : 'Updates will appear here as interviews progress.'
+                  : tab === 'payments'
+                    ? 'Paid interview requests and transfer updates will appear here.'
+                    : tab === 'reviews'
+                      ? 'Student ratings and comments appear after a completed interview.'
+                      : tab === 'feedback'
+                        ? 'Interview scores and written feedback will appear here.'
+                        : tab === 'history'
+                          ? 'Completed, cancelled and declined interviews will appear here.'
+                          : tab === 'requests'
+                            ? 'New student requests will appear here for you to review.'
+                            : student
+                              ? 'Choose a topic and a time for your next mock interview.'
+                              : admin
+                                ? 'New requests and confirmed sessions will appear here.'
+                                : 'Students can request an interview during your available hours.'
               }
-            />
+            >
+              {date ? (
+                <button className="text-link" onClick={() => pick('')}>
+                  Clear date
+                </button>
+              ) : student && ['upcoming', 'history'].includes(tab) ? (
+                <a className="text-link" href="/student-interview-booking">
+                  Find an interviewer <ArrowRight size={15} />
+                </a>
+              ) : !admin && !student && ['requests', 'upcoming'].includes(tab) ? (
+                <a className="text-link" href={homes[user.role] + '?tab=availability'}>
+                  Check availability <ArrowRight size={15} />
+                </a>
+              ) : null}
+            </Empty>
           )}
+          {tab === 'overview' && !active.length && <OverviewLinks data={data} />}
           {tab === 'overview' && (
             <section className="panel update-card">
               <div className="between section-title">
@@ -653,7 +784,9 @@ function Content({
               {notices.length ? (
                 notices.slice(0, 3).map((n) => (
                   <div key={n.id} className={n.seen ? 'seen' : ''}>
-                    <i />
+                    <i aria-hidden="true">
+                      {n.seen ? <CheckCheck size={14} /> : <Bell size={14} />}
+                    </i>
                     <span>{n.body}</span>
                     <small>{dateLabel(n.created)}</small>
                   </div>
@@ -665,15 +798,18 @@ function Content({
           )}
         </div>
         {tab === 'overview' && (
-          <Agenda
-            bookings={active}
-            filter={date}
-            onSelect={(value) => {
-              pick(value);
-              if (results.current && results.current.getBoundingClientRect().top < 0)
-                results.current.scrollIntoView({ block: 'start' });
-            }}
-          />
+          <div className="stack overview-side">
+            <Agenda
+              bookings={active}
+              filter={date}
+              onSelect={(value) => {
+                pick(value);
+                if (results.current && results.current.getBoundingClientRect().top < 0)
+                  results.current.scrollIntoView({ block: 'start' });
+              }}
+            />
+            <BookingBreakdown bookings={bookings} />
+          </div>
         )}
       </div>
     </div>,
@@ -681,11 +817,22 @@ function Content({
     filtered.length
   );
 }
-export default function Workspace({ initial, tab }: { initial: Summary; tab: string }) {
+export default function Workspace({
+  initial,
+  tab,
+  topic,
+}: {
+  initial: Summary;
+  tab: string;
+  topic?: string;
+}) {
   const [data, update] = useState(initial);
   const { role, id } = initial.user,
     home = homes[role];
-  const [view, setView] = useState({ tab: workspaceTab(role, tab), filter: '' });
+  const [view, setView] = useState({
+    tab: workspaceTab(role, tab),
+    filter: topic ? ':' + topic : '',
+  });
   const { tab: selected, filter } = view;
   const [error, fail] = useState('');
   const [busy, loading] = useState(false),
@@ -699,8 +846,13 @@ export default function Workspace({ initial, tab }: { initial: Summary; tab: str
 
   function go(next: string, filter = '') {
     const tab = workspaceTab(role, next);
-    if (selected !== tab || filter !== view.filter)
-      window.history.pushState({ filter }, '', home + '?tab=' + tab);
+    if (selected !== tab || filter !== view.filter) {
+      const url =
+        tab === 'book' && filter.startsWith(':')
+          ? '/student-interview-booking?topic=' + encodeURIComponent(filter.slice(1))
+          : home + '?tab=' + tab;
+      window.history.pushState({ filter }, '', url);
+    }
     setView({ tab, filter });
     main.current?.scrollTo(0, 0);
   }
@@ -713,9 +865,13 @@ export default function Workspace({ initial, tab }: { initial: Summary; tab: str
           : path === '/student-interview-booking'
             ? 'book'
             : new URLSearchParams(location.search).get('tab') || 'overview';
+      const topic =
+        path === '/student-interview-booking'
+          ? new URLSearchParams(location.search).get('topic')
+          : null;
       setView({
         tab: workspaceTab(role, tab),
-        filter: typeof e.state?.filter === 'string' ? e.state.filter : '',
+        filter: topic ? ':' + topic : typeof e.state?.filter === 'string' ? e.state.filter : '',
       });
       main.current?.scrollTo(0, 0);
     }

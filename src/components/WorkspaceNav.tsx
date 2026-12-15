@@ -1,5 +1,13 @@
 'use client';
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, type ReactNode } from 'react';
+import {
+  Fragment,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  type ReactNode,
+} from 'react';
 import {
   PanelLeft,
   ChevronDown,
@@ -271,19 +279,33 @@ export default function WorkspaceNav({
   const links = (
     <nav aria-label="Workspace">
       {sections[role].map((k) => {
+        const group =
+          role === 'admin'
+            ? k === 'upcoming'
+              ? 'Interviews'
+              : k === 'settings'
+                ? 'Management'
+                : ''
+            : k === 'history'
+              ? 'My activity'
+              : k === 'profile'
+                ? 'Settings'
+                : '';
         const Icon = icons[k];
         return (
-          <a
-            key={k}
-            href={home + '?tab=' + k}
-            aria-label={labels[k]}
-            title={labels[k]}
-            aria-current={selected === k ? 'page' : undefined}
-          >
-            <Icon size={18} />
-            <span>{labels[k]}</span>
-            {count(k) > 0 && <b>{count(k)}</b>}
-          </a>
+          <Fragment key={k}>
+            {group && <span className="nav-group">{group}</span>}
+            <a
+              href={home + '?tab=' + k}
+              aria-label={labels[k]}
+              title={labels[k]}
+              aria-current={selected === k ? 'page' : undefined}
+            >
+              <Icon size={18} />
+              <span>{labels[k]}</span>
+              {count(k) > 0 && <b>{count(k)}</b>}
+            </a>
+          </Fragment>
         );
       })}
     </nav>
@@ -331,12 +353,15 @@ export default function WorkspaceNav({
           (role === 'student' && path === '/student-interview-booking')
         ) {
           e.preventDefault();
+          const params = new URL(link.href).searchParams;
+          const topic = path === '/student-interview-booking' ? params.get('topic') : null;
           visit(
             path === '/notifications'
               ? 'notifications'
               : path === '/student-interview-booking'
                 ? 'book'
-                : new URL(link.href).searchParams.get('tab') || 'overview'
+                : params.get('tab') || 'overview',
+            topic ? ':' + topic : ''
           );
         }
       }}
@@ -365,6 +390,7 @@ export default function WorkspaceNav({
             <X size={19} />
           </button>
         </div>
+        <small>{role} workspace</small>
         {links}
         {signOut}
       </dialog>
@@ -527,7 +553,12 @@ export default function WorkspaceNav({
                       )}
                     </div>
                   ))}
-                  {!notices.length && <p>You’re all caught up.</p>}
+                  {!notices.length && (
+                    <p className="all-read">
+                      <CheckCheck size={22} />
+                      You’re all caught up.
+                    </p>
+                  )}
                   <a className="text-link" href="/notifications">
                     View all notifications
                   </a>
@@ -550,9 +581,12 @@ export default function WorkspaceNav({
               </button>
               {popup === 'account' && (
                 <section className="popover personal" aria-label="Profile actions">
-                  <div>
-                    <strong>{user.name}</strong>
-                    <small>{user.email}</small>
+                  <div className="profile-overview">
+                    <span className="portrait">{initials(user.name)}</span>
+                    <div>
+                      <strong>{user.name}</strong>
+                      <small>{user.email}</small>
+                    </div>
                   </div>
                   <a href={home + '?tab=profile'}>
                     <UserRound size={17} /> My account
