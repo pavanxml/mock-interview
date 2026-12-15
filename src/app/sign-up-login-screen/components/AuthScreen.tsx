@@ -2,17 +2,24 @@
 import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   ArrowLeft,
   BriefcaseBusiness,
   GraduationCap,
   ShieldCheck,
   CheckCircle2,
   LoaderCircle,
+  CalendarCheck2,
+  CalendarClock,
+  UsersRound,
+  FileChartColumn,
+  ListChecks,
+  Video,
+  Wallet,
+  UserCheck,
+  type LucideIcon,
 } from 'lucide-react';
 import { request } from '@/lib/api';
-import { type Role, homes } from '@/lib/model';
+import { type Role, homes, durations } from '@/lib/model';
 import { Email, Password } from '@/components/Fields';
 import Registration from './Registration';
 import ThemeToggle from '@/components/ui/ThemeToggle';
@@ -23,65 +30,82 @@ const roles = [
   { id: 'interviewer', name: 'Interviewer', Icon: BriefcaseBusiness },
   { id: 'admin', name: 'Admin', Icon: ShieldCheck },
 ] as const;
-const slides = [
-  [
+const introductions = {
+  student: [
     'Practice today.',
     'Own the interview.',
-    'Meet one-on-one with an interviewer and get specific feedback on your answers.',
+    'Build confidence with live mock interviews and personal feedback.',
   ],
-  [
-    'Your next session.',
-    'On your schedule.',
-    'Choose a topic, find an interviewer and pick a time that fits your day.',
+  interviewer: [
+    'Share your skills.',
+    'Guide a candidate.',
+    'Help candidates practice for the roles they want.',
   ],
-  [
-    'See your progress.',
-    'Know what’s next.',
-    'Review your scores and revisit past feedback before your next interview.',
+  admin: [
+    'Your interviews.',
+    'One workspace.',
+    'Keep your interview program running smoothly from application to feedback.',
   ],
-] as const;
+} as const;
 
-function Welcome() {
-  const [slide, select] = useState(0);
-  const [lead, accent, detail] = slides[slide];
+const guide: Record<Role, [LucideIcon, string, string][]> = {
+  student: [
+    [UsersRound, 'Find your interviewer', 'Choose a topic and compare interviewer profiles.'],
+    [CalendarClock, 'Book a session', 'Pick an available time and a session length.'],
+    [FileChartColumn, 'Track your progress', 'Review your scores and download feedback.'],
+  ],
+  interviewer: [
+    [CalendarClock, 'Set your schedule', 'Choose weekly hours and preview open slots.'],
+    [Video, 'Host an interview', 'Review the résumé and share a meeting link.'],
+    [ListChecks, 'Give feedback', 'Rate readiness and suggest what to practice.'],
+  ],
+  admin: [
+    [UserCheck, 'Review applications', 'Check interviewer profiles and approve access.'],
+    [CalendarCheck2, 'Manage bookings', 'Follow requests, schedules and outcomes.'],
+    [Wallet, 'Verify payments', 'Check transfer references against bank records.'],
+  ],
+};
+const facts = [
+  ['1:1', 'Live interviews'],
+  [Math.min(...durations) + '–' + Math.max(...durations) + ' min', 'Session length'],
+  ['10-point', 'Readiness scale'],
+];
+
+function Welcome({ role }: { role: Role }) {
+  const [lead, accent, detail] = introductions[role];
   return (
     <aside className="splash" aria-label="About Rock Interviews">
       <Brand />
       <div className="pitch" aria-live="polite" aria-atomic="true">
-        <div key={slide}>
+        <div key={role}>
           <p>
             {lead}
             <em>{accent}</em>
           </p>
           <div className="intro">{detail}</div>
+          <ul className="role-guide">
+            {guide[role].map(([Icon, title, copy]) => (
+              <li key={title}>
+                <span>
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+                <div>
+                  <strong>{title}</strong>
+                  <small>{copy}</small>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-      <div className="scene-controls" role="group" aria-label="Interview highlights">
-        <div className="scene-dots">
-          {slides.map(([title], i) => (
-            <button
-              key={title}
-              aria-label={title}
-              aria-pressed={i === slide}
-              onClick={() => select(i)}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-label="Previous highlight"
-          onClick={() => select((slide + slides.length - 1) % slides.length)}
-        >
-          <ChevronLeft size={19} />
-        </button>
-        <button
-          type="button"
-          aria-label="Next highlight"
-          onClick={() => select((slide + 1) % slides.length)}
-        >
-          <ChevronRight size={19} />
-        </button>
-      </div>
+      <dl className="interview-facts" aria-label="Interview format">
+        {facts.map(([value, label]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </aside>
   );
 }
@@ -142,7 +166,7 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
   }
   return (
     <main className="auth">
-      <Welcome />
+      <Welcome role={role} />
       <section className="entry">
         <div className={'auth-panel' + (signup ? ' create' : '')}>
           <ThemeToggle />
