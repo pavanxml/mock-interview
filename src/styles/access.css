@@ -3,10 +3,12 @@
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(455px, 1fr);
+  grid-template-columns: minmax(0, 1fr) calc(var(--card-width) + var(--inset));
   isolation: isolate;
   background: #031936;
-  --inset: clamp(32px, 4.55vw, 88px);
+  /* Keep the guide and form together even on extra-wide screens. */
+  --inset: max(24px, 21vw - 174px, 50vw - 580px);
+  --card-width: clamp(420px, 34vw, 480px);
 }
 .splash {
   position: sticky;
@@ -17,7 +19,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: clamp(26px, 5.8svh, 68px) var(--inset) clamp(16px, 3.6svh, 48px);
+  padding: clamp(26px, 5.8svh, 68px) 32px clamp(16px, 3.6svh, 48px) var(--inset);
   color: #fff;
 }
 .auth::before {
@@ -46,7 +48,7 @@
   right: 20px;
 }
 .pitch p {
-  font-size: clamp(34px, min(4.45vw, 8.25svh), 91px);
+  font-size: clamp(34px, min(4.65vw, 8.65svh), 75px);
   font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.055em;
@@ -151,7 +153,7 @@
     z-index: -1;
     inset: 0;
     background: radial-gradient(
-      ellipse 82% 33% at 13% 53%,
+      ellipse 65% 34% at 34% 53%,
       #021b34e3 15%,
       #052340ad 56%,
       transparent 100%
@@ -205,7 +207,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(16px, 4svh, 56px) clamp(24px, 3.6vw, 74px);
+  padding: clamp(16px, 4svh, 56px) var(--inset) clamp(16px, 4svh, 56px) 0;
   min-width: 0;
 }
 .entry .theme-toggle {
@@ -230,7 +232,7 @@
   --pad-y: clamp(26px, 4.5svh, 44px);
   padding: var(--pad-y) var(--pad-x);
   width: 100%;
-  max-width: clamp(420px, 34vw, 480px);
+  max-width: var(--card-width);
   border-radius: clamp(22px, 2vw, 31px);
   border: 1px solid #ffffffd4;
   box-shadow:
@@ -530,7 +532,7 @@
     top: 85px;
   }
   .pitch p {
-    font-size: 38px;
+    font-size: clamp(36px, min(4.3vw, 7.6svh), 49px);
   }
   .entry {
     padding-block: 12px;
