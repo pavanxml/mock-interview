@@ -6,9 +6,8 @@
   grid-template-columns: minmax(0, 1fr) calc(var(--card-width) + var(--inset));
   isolation: isolate;
   background: #031936;
-  /* Keep the guide and form together even on extra-wide screens. */
-  --inset: max(24px, 21vw - 174px, 50vw - 580px);
-  --card-width: clamp(420px, 34vw, 480px);
+  --inset: clamp(24px, 12vw - 80px, 6.25vw);
+  --card-width: clamp(420px, 34vw, 510px);
 }
 .splash {
   position: sticky;
@@ -48,7 +47,7 @@
   right: 20px;
 }
 .pitch p {
-  font-size: clamp(34px, min(4.65vw, 8.65svh), 75px);
+  font-size: clamp(34px, min(4.9vw, 10.2svh), 90px);
   font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.055em;
@@ -65,7 +64,7 @@
 }
 .pitch .intro {
   margin-top: clamp(12px, 2.05svh, 24px);
-  max-width: min(26em, 94%);
+  max-width: min(32em, 94%);
   text-wrap: pretty;
   font-size: clamp(16px, min(1.36vw, 2.5svh), 22px);
   line-height: 1.5;
@@ -116,7 +115,7 @@
 .interview-facts {
   margin-top: auto;
   display: flex;
-  width: min(100%, clamp(460px, 36.5vw, 680px));
+  width: min(100%, clamp(460px, 46vw, 880px));
   border-radius: 17px;
   border: 1px solid #bcedff42;
   background: linear-gradient(125deg, #052038de, #092d4c9e);
@@ -532,7 +531,7 @@
     top: 85px;
   }
   .pitch p {
-    font-size: clamp(36px, min(4.3vw, 7.6svh), 49px);
+    font-size: clamp(36px, min(4.7vw, 9svh), 60px);
   }
   .entry {
     padding-block: 12px;
