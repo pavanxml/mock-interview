@@ -70,6 +70,52 @@ export async function saveResume(db: DB, id: string, value: unknown) {
     [id, pdf]
   );
 }
+export async function saveDraft(db: DB, owner: string, raw: unknown) {
+  const line = z.string().max(500);
+  const section = z.string().max(8000);
+  const { draft, revision, resume } = z
+    .object({
+      draft: z
+        .object({
+          template: z.enum(['classic', 'modern', 'compact']),
+          name: line,
+          contact: line,
+          title: line,
+          summary: section,
+          skills: section,
+          experience: section,
+          projects: section,
+          education: section,
+          certifications: section,
+          additional: section,
+        })
+        .strict(),
+      revision: z.number().int().nonnegative(),
+      resume: z.string().optional(),
+    })
+    .parse(raw);
+  ensure(
+    !JSON.stringify(draft).includes('\\u0000'),
+    'Remove unsupported characters from your draft.'
+  );
+  const result =
+    revision === 0
+      ? await db.query(
+          'INSERT INTO rock_resume_drafts(owner, draft) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING revision',
+          [owner, draft]
+        )
+      : await db.query(
+          'UPDATE rock_resume_drafts SET draft=$2, revision=revision+1 WHERE owner=$1 AND revision=$3 RETURNING revision',
+          [owner, draft, revision]
+        );
+  ensure(
+    result.rowCount,
+    'This résumé changed in another tab. Copy your edits and reload before saving.',
+    409
+  );
+  if (resume !== undefined) await saveResume(db, owner, resume);
+  return { revision: result.rows[0].revision };
+}
 export async function register(db: DB, raw: unknown, demo = false) {
   const { email, role, password } = credentials.extend({ password: strong }).parse(raw);
   const input = z

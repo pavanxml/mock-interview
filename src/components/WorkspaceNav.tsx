@@ -21,6 +21,7 @@ import {
   UserRound,
   LayoutDashboard,
   GraduationCap,
+  FileUser,
   CalendarCheck,
   MessageSquareText,
   Star,
@@ -49,6 +50,7 @@ export const labels: Record<string, string> = {
   upcoming: 'Bookings',
   history: 'History',
   feedback: 'Feedback',
+  resume: 'Résumé studio',
   payments: 'Payments',
   reviews: 'Reviews',
   profile: 'Account',
@@ -68,6 +70,7 @@ export const icons: Record<string, LucideIcon> = {
   upcoming: CalendarCheck,
   history: Clock3,
   feedback: MessageSquareText,
+  resume: FileUser,
   payments: Wallet,
   reviews: Star,
   profile: UserRound,
@@ -96,6 +99,7 @@ const sections = {
     'overview',
     'book',
     'upcoming',
+    'resume',
     'history',
     'feedback',
     'payments',
@@ -145,7 +149,7 @@ function findResults(data: Summary, query: string) {
   const word = query.trim().toLowerCase();
   const matches = (...strings: string[]) => strings.join(' ').toLowerCase().includes(word);
   const items: Result[] = [...sections[role], 'notifications']
-    .filter((k) => matches(labels[k], k))
+    .filter((k) => matches(labels[k], k, k === 'resume' ? 'ats cv templates' : ''))
     .map((tab) => ({ tab, title: labels[tab], hint: 'Page' }));
   if (!word) return items.slice(0, 5);
   for (const b of data.bookings) {
@@ -614,6 +618,11 @@ export default function WorkspaceNav({
                   <a href={home + '?tab=profile'}>
                     <UserRound size={17} /> My account
                   </a>
+                  {role === 'student' && (
+                    <a href={home + '?tab=resume'}>
+                      <FileUser size={17} /> Résumé studio
+                    </a>
+                  )}
                   {role === 'student' ? (
                     <a href="/student-interview-booking">
                       <CalendarPlus size={17} /> Book an interview

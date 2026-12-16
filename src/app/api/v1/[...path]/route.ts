@@ -2,7 +2,14 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { transaction, revokeSession, Problem, ensure } from '@/lib/database';
 import { current, cookieName, hash, limit, verify } from '@/lib/session';
-import { login, register, account, resetPassword, newRecoveryCode } from '@/lib/accounts';
+import {
+  login,
+  register,
+  account,
+  resetPassword,
+  newRecoveryCode,
+  saveDraft,
+} from '@/lib/accounts';
 import { book, updateBooking, summary } from '@/lib/bookings';
 import {
   type BookingEvent,
@@ -31,6 +38,14 @@ async function handle(req: NextRequest, ctx: Context) {
         const u = await current(db, token);
         ensure(u, 'Sign in again to continue.', 401);
         if (op === 'overview') return json(await summary(db, u));
+        if (op === 'resume-draft') {
+          ensure(u.role === 'student', 'Student access required.', 403);
+          const row = await db.query(
+            'SELECT draft, revision FROM rock_resume_drafts WHERE owner=$1',
+            [u.id]
+          );
+          return json({ owner: u.id, ...(row.rows[0] ?? { draft: null, revision: 0 }) });
+        }
         if (path[0] === 'resume' && path.length === 2) {
           const owner = z.string().uuid().parse(path[1]);
           const res = await db.query(
@@ -123,6 +138,10 @@ async function handle(req: NextRequest, ctx: Context) {
       if (op === 'reset') return json({ recoveryCode: await resetPassword(db, body) });
       const u = await current(db, token);
       ensure(u, 'Sign in again to continue.', 401);
+      if (op === 'resume-draft') {
+        ensure(u.role === 'student' && body.owner === u.id, 'Student access required.', 403);
+        return json(await saveDraft(db, u.id, body));
+      }
       if (op === 'recovery-code') {
         const password = z.string().min(1).max(160).parse(body.current);
         const row = (

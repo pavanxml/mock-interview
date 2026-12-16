@@ -33,6 +33,7 @@ async function initialize() {
  END $$;
  CREATE TABLE IF NOT EXISTS rock_recovery(account uuid PRIMARY KEY REFERENCES rock_users(id) ON DELETE CASCADE,digest text NOT NULL);
  CREATE TABLE IF NOT EXISTS rock_resumes(owner uuid PRIMARY KEY REFERENCES rock_users(id),pdf bytea NOT NULL);
+ CREATE TABLE IF NOT EXISTS rock_resume_drafts(owner uuid PRIMARY KEY REFERENCES rock_users(id) ON DELETE CASCADE, draft jsonb NOT NULL, revision int NOT NULL DEFAULT 1);
  CREATE TABLE IF NOT EXISTS rock_sessions(digest text PRIMARY KEY, account uuid NOT NULL REFERENCES rock_users(id), expires timestamptz NOT NULL);
  CREATE INDEX IF NOT EXISTS rock_sessions_expiry ON rock_sessions(expires);
  CREATE TABLE IF NOT EXISTS rock_limits(key text PRIMARY KEY,n int NOT NULL,expires timestamptz NOT NULL);

@@ -26,6 +26,8 @@ import {
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import dynamic from 'next/dynamic';
+import type { ResumeCache } from './ResumeStudio';
 import { request, pdf } from '@/lib/api';
 import { homes, type Person, type Summary, dateLabel, statusLabels } from '@/lib/model';
 import { Details, Password } from './Fields';
@@ -34,6 +36,14 @@ import WorkspaceNav, { icons, labels, workspaceTab, initials } from './Workspace
 import { Agenda, CompactAgenda, AvailabilityEditor, dayLabel, indiaDate } from './Calendar';
 import { BookingBreakdown, ResultsStrip } from './InterviewInsights';
 import { RecoverySettings } from './Recovery';
+
+const ResumeStudio = dynamic(() => import('./ResumeStudio'), {
+  loading: () => (
+    <div className="panel" role="status">
+      Opening résumé studio…
+    </div>
+  ),
+});
 
 function Applicant({ p, act }: { p: Person; act: Act }) {
   return (
@@ -134,6 +144,11 @@ function Account({ user, act }: { user: Person; act: Act }) {
             </h2>
             <Details student={user.role === 'student'} user={user} />
             {user.resume && <a href={'/api/v1/resume/' + user.id}>Download my résumé</a>}
+            {user.role === 'student' && (
+              <a href="/student-dashboard?tab=resume">
+                Edit résumé, choose a template or check ATS score
+              </a>
+            )}
             <button className="primary">Save profile</button>
           </form>
         )}
@@ -366,7 +381,9 @@ function Content({
   data,
   act,
   filter,
+  resumeCache,
 }: {
+  resumeCache: ResumeCache;
   tab: string;
   data: Summary;
   act: Act;
@@ -434,6 +451,7 @@ function Content({
       students: 'Find registered students and view their profiles.',
       interviewers: 'Find interviewers by name, organization or topic.',
       profile: 'Manage your profile, password and recovery code.',
+      resume: 'Edit a private draft, check your ATS score and update your profile PDF.',
       settings: 'Manage pricing and the recipient for new transfers.',
       security: 'Review recent administrative actions in India time.',
       notifications: 'Review updates and manage your unread messages.',
@@ -464,7 +482,7 @@ function Content({
             </div>
             <p>{tab === 'overview' && summary ? summary : hints[tab]}</p>
           </div>
-          {role === 'student' && tab !== 'book' && (
+          {role === 'student' && tab !== 'book' && tab !== 'resume' && (
             <a className="primary" href="/student-interview-booking">
               <Plus size={17} />
               Book interview
@@ -491,6 +509,7 @@ function Content({
     );
   }
   if (tab === 'profile') return page(<Account user={user} act={act} />);
+  if (tab === 'resume' && student) return page(<ResumeStudio user={user} memory={resumeCache} />);
   if (tab === 'book' && student) return page(<Scheduler data={data} act={act} mentorId={filter} />);
   if (tab === 'settings' && admin) return page(<Payments data={data} act={act} />);
   if (tab === 'availability' && user.role === 'interviewer')
@@ -865,6 +884,7 @@ export default function Workspace({
     fetching = useRef(false),
     checked = useRef(Date.now());
   const main = useRef<HTMLElement>(null);
+  const resumeCache: ResumeCache = useRef(null);
 
   function go(next: string, filter = '') {
     const tab = workspaceTab(role, next);
@@ -1012,7 +1032,14 @@ export default function Workspace({
           </div>
         )}
         <fieldset disabled={busy} className="min-w-0">
-          <Content key={selected + filter} tab={selected} filter={filter} data={data} act={act} />
+          <Content
+            key={selected + filter}
+            tab={selected}
+            filter={filter}
+            data={data}
+            act={act}
+            resumeCache={resumeCache}
+          />
         </fieldset>
       </main>
     </WorkspaceNav>

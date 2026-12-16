@@ -98,6 +98,49 @@ try {
   await run('s', 'mail-test', {}, 403);
   await run('i', 'mail-test', {}, 403);
   const me = await run('s', 'overview');
+  const empty = await run('s', 'resume-draft');
+  assert.deepEqual(empty, { owner: me.user.id, revision: 0, draft: null });
+  const cv = {
+    owner: me.user.id,
+    revision: 0,
+    draft: {
+      template: 'modern',
+      name: 'Jamie',
+      title: 'Developer',
+      contact: student.email,
+      education: 'Test college 2026',
+      skills: 'React, SQL, Java',
+      summary: 'Private draft',
+      projects: '',
+      experience: '',
+      certifications: '',
+      additional: '',
+    },
+  };
+  await run('', 'resume-draft', null, 401);
+  await run('a', 'resume-draft', null, 403);
+  await run('i', 'resume-draft', null, 403);
+  await run('o', 'resume-draft', cv, 403);
+  await run('s', 'resume-draft', { ...cv, draft: { ...cv.draft, template: 'invalid' } }, 400);
+  await run('s', 'resume-draft', { ...cv, resume: 'invalid' }, 400);
+  assert.deepEqual(await run('s', 'resume-draft'), empty);
+  const originalPDF = await run('s', 'resume/' + me.user.id);
+  assert.deepEqual(await run('s', 'resume-draft', cv), { revision: 1 });
+  assert.equal(await run('s', 'resume/' + me.user.id), originalPDF);
+  await run('s', 'resume-draft', cv, 409);
+  assert.deepEqual((await run('s', 'resume-draft')).draft, cv.draft);
+  assert.equal((await run('o', 'resume-draft')).draft, null);
+  const updatedPdf = '%PDF-1.7\n%updated\n%%EOF';
+  assert.deepEqual(
+    await run('s', 'resume-draft', {
+      ...cv,
+      revision: 1,
+      resume: Buffer.from(updatedPdf).toString('base64'),
+    }),
+    { revision: 2 }
+  );
+  assert.equal(await run('s', 'resume/' + me.user.id), updatedPdf);
+  console.log('PASS private résumé drafts, role checks, atomic PDF updates and stale saves');
   assert.equal(me.people.length, 1);
   await run('o', 'resume/' + me.user.id, null, 404);
   await run('a', 'resume/' + m.id);
