@@ -1,25 +1,18 @@
-/* Sign in, recovery and registration share the same two-column layout. */
+/* The photo extends under the form and the guide, including on short laptops. */
 .auth {
+  --inset: clamp(28px, 5vw, 112px);
+  --card-width: clamp(420px, 36vw, 564px);
+  --vertical: clamp(24px, 5.4svh, 76px);
+  position: relative;
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--card-width) + var(--inset));
+  grid-template-columns: minmax(0, 1fr) var(--card-width);
+  --split: clamp(30px, 5vw, 140px);
+  gap: var(--split);
+  padding-inline: var(--inset);
   isolation: isolate;
   background: #031936;
-  --inset: clamp(24px, 12vw - 80px, 6.25vw);
-  --card-width: clamp(420px, 34vw, 510px);
-}
-.splash {
-  position: sticky;
-  top: 0;
-  isolation: isolate;
-  height: 100vh;
-  height: 100svh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: clamp(26px, 5.8svh, 68px) 32px clamp(16px, 3.6svh, 48px) var(--inset);
-  color: #fff;
 }
 .auth::before {
   content: '';
@@ -27,202 +20,255 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(105deg, #00112560 0%, #01193450 23%, transparent 47%),
-    url('/horizon.webp') 20% 77% / cover no-repeat;
+    linear-gradient(90deg, #01183188 0%, #011b3645 36%, transparent 65%),
+    linear-gradient(0deg, #00142d75, transparent 32%, #0119361f 55%, #031936 94%),
+    url('/horizon.webp') 25% calc(66svh - max(34.4vw, 61svh)) / cover no-repeat;
+}
+.splash {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 542px;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--vertical);
+  color: #fff;
 }
 .splash .rock-brand {
-  font-size: clamp(21px, 1.72vw, 30px);
-  line-height: 1.2;
+  font-size: clamp(22px, 1.8vw, 34px);
+  line-height: 1.15;
   gap: 10px;
   font-weight: 600;
 }
 .splash .rock-brand img {
-  width: 1.58em;
+  width: 1.55em;
   height: auto;
 }
+.splash .rock-brand b {
+  color: #8cecff;
+  font-weight: inherit;
+}
 .pitch {
-  position: absolute;
-  top: clamp(89px, 15svh, 23%);
-  left: var(--inset);
-  right: 20px;
+  margin-block: clamp(28px, 8.3svh, 128px) 24px;
 }
 .pitch p {
-  font-size: clamp(34px, min(4.9vw, 10.2svh), 90px);
+  width: fit-content;
+  font-size: clamp(40px, min(5.2vw, 10.7svh), 112px);
   font-weight: 600;
-  line-height: 1.06;
+  line-height: 1.055;
   letter-spacing: -0.055em;
 }
 .pitch em {
   display: block;
   font-style: normal;
   color: #63e6f5;
-  background: linear-gradient(110deg, #59e6f1 5%, #93d9ff 82%);
+  background: linear-gradient(110deg, #52eee2 2%, #81d8ff 88%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  padding-bottom: 0.08em;
+  padding-bottom: 0.06em;
 }
 .pitch .intro {
-  margin-top: clamp(12px, 2.05svh, 24px);
-  max-width: min(32em, 94%);
+  margin-top: clamp(14px, 2.6svh, 32px);
+  max-width: min(29em, 95%);
   text-wrap: pretty;
-  font-size: clamp(16px, min(1.36vw, 2.5svh), 22px);
-  line-height: 1.5;
-  color: #dbecfc;
-  letter-spacing: -0.008em;
+  font-size: clamp(17px, min(1.43vw, 2.65svh), 26px);
+  line-height: 1.52;
+  color: #e1edf9;
+  text-shadow: 0 1px 5px #00132966;
 }
-/* Keep the guide on the shaded side of the picture. */
-.role-guide {
-  display: grid;
-  gap: clamp(13px, 2svh, 24px);
-  margin-top: clamp(22px, 4svh, 48px);
-  max-width: min(100%, 35vw);
-}
-.role-guide li {
+.interview-facts {
   display: flex;
   align-items: center;
-  gap: clamp(11px, 1.05vw, 18px);
+  margin-top: clamp(18px, 3.8svh, 44px);
+  font-size: clamp(13px, 1.03vw, 19px);
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #f3faff;
+  text-shadow: 0 1px 3px #052141;
+}
+.interview-facts li {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.interview-facts li + li {
+  margin-left: 1.2em;
+  padding-left: 1.2em;
+  border-left: 1px solid #d6f3ff55;
+}
+.interview-facts svg {
+  color: #82f3ff;
+  width: 1.28em;
+  height: 1.28em;
+}
+.role-guide {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: clamp(16px, 2.7svh, 32px) 0;
+  border-radius: 20px;
+  border: 1px solid #b9eaff50;
+  background: linear-gradient(122deg, #0c2743e6, #0c3652c5);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px #ffffff0f,
+    0 14px 42px #0211242b;
+}
+.role-guide li {
+  min-width: 0;
+  padding-inline: clamp(14px, 1.55vw, 34px);
+}
+.role-guide li + li {
+  border-left: 1px solid #d6f3ff38;
 }
 .role-guide li > span {
   display: grid;
   place-items: center;
-  width: clamp(35px, 4.9svh, 49px);
+  width: clamp(34px, 5.1svh, 50px);
   aspect-ratio: 1;
-  flex: none;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #57d6ff30, #14375266);
-  backdrop-filter: blur(12px);
+  border-radius: 11px;
+  margin-bottom: 11px;
+  background: linear-gradient(135deg, #3be6fb38, #1cb6f917);
+  border: 1px solid #98eeff47;
   color: #94f4ff;
-  border: 1px solid #94e4ff55;
+}
+.role-guide svg {
+  width: 54%;
+  height: 54%;
 }
 .role-guide strong,
 .role-guide small {
   display: block;
-  text-shadow: 0 1px 6px #03142866;
 }
 .role-guide strong {
-  font-size: clamp(16px, 1.15vw, 21px);
+  font-size: clamp(15px, 1.16vw, 22px);
   font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.34;
+  letter-spacing: -0.016em;
+  line-height: 1.25;
 }
 .role-guide small {
-  margin-top: 3px;
+  margin-top: 6px;
   color: #e6f4ff;
-  font-size: clamp(14px, 1vw, 17px);
-  line-height: 1.35;
+  font-size: clamp(13px, 0.98vw, 18px);
+  line-height: 1.42;
+  text-wrap: pretty;
 }
-.interview-facts {
-  margin-top: auto;
-  display: flex;
-  width: min(100%, clamp(460px, 46vw, 880px));
-  border-radius: 17px;
-  border: 1px solid #bcedff42;
-  background: linear-gradient(125deg, #052038de, #092d4c9e);
-  box-shadow:
-    inset 0 1px #ffffff10,
-    0 12px 38px #04152936;
-  backdrop-filter: blur(18px);
-  padding-block: clamp(12px, 1.8svh, 20px);
+.auth > .theme-toggle {
+  position: absolute;
+  right: var(--inset);
+  top: var(--vertical);
+  z-index: 1;
+  color: white;
+  background: #08254899;
+  border: 1px solid #d8f3ff60;
+  border-radius: 50%;
+  backdrop-filter: blur(14px);
 }
-.interview-facts div {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 3px;
-  align-items: center;
-  flex: 1;
-}
-.interview-facts div + div {
-  border-left: 1px solid #e9f9ff38;
-}
-.interview-facts dt {
-  font-size: clamp(12px, 0.93vw, 16px);
-  color: #d2e9fa;
-}
-.interview-facts dd {
-  font-size: clamp(19px, 1.6vw, 30px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+.auth > .theme-toggle:hover {
+  color: #b0f7ff;
+  background: #072842;
 }
 @media (min-width: 861px) {
-  .splash::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: radial-gradient(
-      ellipse 65% 34% at 34% 53%,
-      #021b34e3 15%,
-      #052340ad 56%,
-      transparent 100%
-    );
+  .auth > .theme-toggle {
+    right: calc(var(--inset) + var(--card-width) + var(--split));
+    min-width: 38px;
+    height: 38px;
   }
 }
-@media (min-width: 861px) and (max-width: 1010px), (min-width: 861px) and (max-height: 605px) {
+@media (min-width: 861px) and (max-width: 1199px) {
+  .auth {
+    --inset: 4vw;
+    --split: 3vw;
+  }
+  .pitch p {
+    font-size: min(5vw, 9.5svh);
+  }
+  .interview-facts li + li {
+    padding-left: 0.65em;
+    margin-left: 0.65em;
+  }
+  .role-guide li {
+    padding-inline: 12px;
+  }
+}
+@media (min-width: 861px) and (max-width: 1060px) {
+  .auth {
+    --inset: 3vw;
+    --card-width: min(46vw, 420px);
+  }
+
+  .pitch p {
+    font-size: min(4.9vw, 9svh);
+  }
   .role-guide small {
     display: none;
   }
-}
-@media (min-width: 861px) and (max-width: 1120px), (min-width: 861px) and (max-height: 690px) {
-  .role-guide {
-    margin-top: 22px;
-    gap: 12px;
-    max-width: none;
+  .role-guide li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
-  .role-guide li > span {
-    width: 32px;
-    border-radius: 9px;
-  }
-  .role-guide li > span svg {
-    width: 17px;
+  .role-guide strong {
+    max-width: 10ch;
   }
   .interview-facts {
-    padding-block: 11px;
+    font-size: 12px;
+  }
+  .interview-facts li {
+    gap: 5px;
   }
 }
-@media (min-width: 861px) and (max-height: 560px) {
+@media (min-width: 861px) and (max-height: 705px) {
+  .pitch {
+    margin-top: 5svh;
+  }
   .role-guide {
-    gap: 8px;
-    margin-top: 14px;
+    padding-block: 14px;
+  }
+  .role-guide li > span {
+    margin-bottom: 8px;
+    width: 31px;
+  }
+  .role-guide small {
+    margin-top: 4px;
+  }
+  .auth {
+    --vertical: 23px;
+  }
+}
+@media (min-width: 861px) and (max-height: 604px) {
+  .role-guide small {
+    display: none;
+  }
+  .pitch p {
+    font-size: min(5vw, 9svh);
   }
   .pitch .intro {
-    display: none;
+    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pitch > div {
-    animation: appear 0.38s ease-out;
+  .pitch > div,
+  .role-guide {
+    animation: appear 0.3s ease-out;
   }
   @keyframes appear {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(5px);
     }
   }
 }
 .entry {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(16px, 4svh, 56px) var(--inset) clamp(16px, 4svh, 56px) 0;
+  padding-block: clamp(20px, 4svh, 56px);
   min-width: 0;
-}
-.entry .theme-toggle {
-  position: absolute;
-  right: var(--pad-x);
-  top: var(--pad-y);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  min-width: 38px;
-  height: 38px;
-  box-shadow: var(--shadow);
-}
-.entry .theme-toggle:hover {
-  background: var(--hover);
-  color: var(--primary);
 }
 .auth-panel {
   position: relative;
@@ -232,12 +278,12 @@
   padding: var(--pad-y) var(--pad-x);
   width: 100%;
   max-width: var(--card-width);
-  border-radius: clamp(22px, 2vw, 31px);
+  border-radius: clamp(22px, 1.7vw, 30px);
   border: 1px solid #ffffffd4;
   box-shadow:
     0 28px 86px #00112866,
     0 3px 14px #001a351c;
-  background: linear-gradient(135deg, #fffffff9 10%, #f4f9fff0 70%, #ecf6ffe6);
+  background: linear-gradient(135deg, #ffffff 30%, #f8fbfff7 73%, #eff7fff2);
   backdrop-filter: blur(25px);
   min-width: 0;
 }
@@ -250,21 +296,18 @@
   border-radius: inherit;
   background: url('/contours.svg') top right / 92% auto no-repeat;
   mask-image: radial-gradient(ellipse 55% 22% at 100% 0, #000, transparent);
-  opacity: 0.26;
+  opacity: 0.34;
 }
 .dark .auth-panel {
   border-color: #b0d4ff40;
   background: linear-gradient(135deg, #0e2138f7, #0b172be6);
-}
-.auth-panel > .theme-toggle + h1 {
-  padding-right: 42px;
 }
 .auth-panel > button.text-link,
 .step-nav {
   min-height: 38px;
 }
 .step-nav {
-  padding-right: 50px;
+  padding-right: 0;
 }
 
 .auth-panel h1 {
@@ -491,13 +534,6 @@
   padding: 6px 10px;
 }
 
-@media (min-width: 861px) and (min-aspect-ratio: 19/10) {
-  .auth::before {
-    background-size:
-      100% 100%,
-      100% 108%;
-  }
-}
 @media (max-height: 760px) and (min-width: 861px) {
   .entry {
     padding-block: 18px;
@@ -505,9 +541,7 @@
   .auth-panel {
     --pad-y: 25px;
   }
-  .pitch {
-    top: 14svh;
-  }
+
   .roles {
     margin: 20px 0;
   }
@@ -524,15 +558,6 @@
   }
 }
 @media (min-width: 861px) and (max-height: 665px) {
-  .splash {
-    min-height: 520px;
-  }
-  .pitch {
-    top: 85px;
-  }
-  .pitch p {
-    font-size: clamp(36px, min(4.7vw, 9svh), 60px);
-  }
   .entry {
     padding-block: 12px;
   }
@@ -555,69 +580,118 @@
 }
 @media (max-width: 860px) {
   .auth {
+    --inset: clamp(14px, 4.3vw, 34px);
+    --vertical: max(21px, env(safe-area-inset-top));
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 24px;
-    padding: max(26px, env(safe-area-inset-top)) clamp(12px, 4vw, 32px)
-      max(28px, env(safe-area-inset-bottom));
+    gap: 0;
+    padding: 0 var(--inset) max(22px, env(safe-area-inset-bottom));
   }
   .auth::before {
     background:
-      linear-gradient(#04183080, transparent 25svh, #031936 47svh),
-      url('/summit.webp') 50% calc(11.5svh - max(50vw, 33svh)) / max(100vw, 66svh) auto no-repeat;
+      linear-gradient(#00142880, transparent 22svh, #031936 65svh),
+      url('/summit.webp') 50% calc(17svh - max(50vw, 33svh)) / max(100vw, 66svh) auto no-repeat;
   }
   .splash {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1 0 auto;
-    max-height: calc(21svh - 54px);
-    padding: 0;
     position: static;
+    width: 100%;
     height: auto;
-  }
-  .interview-facts,
-  .pitch {
-    display: none;
+    min-height: calc(var(--vertical) + 64px);
+    flex: 1 0 auto;
+    max-height: 30svh;
+    padding: var(--vertical) 0 0;
   }
   .splash .rock-brand {
-    font-size: clamp(23px, 4.8vw, 28px);
+    height: 42px;
+    font-size: clamp(21px, 5.6vw, 29px);
+    gap: 7px;
+  }
+  .pitch,
+  .role-guide {
+    display: none;
   }
   .entry {
-    flex: 0 0 auto;
     padding: 0;
     width: 100%;
   }
   .auth-panel,
   .auth-panel.create {
-    max-width: 438px;
-    --pad-x: clamp(17px, 5.5vw, 32px);
-    --pad-y: clamp(23px, 3.8svh, 32px);
+    max-width: 480px;
+    --pad-x: clamp(18px, 5.4vw, 34px);
+    --pad-y: clamp(22px, 3.5svh, 32px);
+    border-radius: 24px;
   }
   .auth-panel h1 {
-    font-size: clamp(25px, 7vw, 31px);
-    line-height: 1.28;
+    font-size: clamp(26px, 7.4vw, 32px);
+    line-height: 1.2;
   }
   .auth-panel p {
     font-size: 15px;
     margin-top: 6px;
   }
   .roles {
-    margin: 22px 0 19px;
+    margin: 20px 0 18px;
   }
   .roles button {
     font-size: 14px;
     gap: 5px;
     min-height: 42px;
   }
-  .auth-panel .with-icon input:not([type='checkbox']) {
+  .auth-panel .stack :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
     font-size: 16px;
   }
   .signup {
-    margin-top: 23px;
-    padding-top: 17px;
+    margin-top: 20px;
+    padding-top: 16px;
+  }
+  .auth-panel .login-options > * {
+    min-height: 38px;
+  }
+  .auth-panel .signin {
+    gap: 14px;
+  }
+  .auth-panel .login-options {
+    margin-block: -3px;
+  }
+  .auth-panel .login-options input {
+    width: 18px;
+    height: 18px;
+  }
+  .auth-panel .with-icon button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .step-nav {
+    padding-right: 0;
+  }
+}
+@media (min-width: 861px) and (max-aspect-ratio: 3/2) {
+  .auth::before {
+    background-position:
+      0 0,
+      0 0,
+      36% 0%;
+  }
+}
+@media (min-width: 601px) and (max-width: 860px) {
+  .auth::before {
+    background:
+      linear-gradient(#04193488, transparent 22svh, #031936 60svh),
+      url('/summit.webp') 50% calc(14svh - 54vw) / 108vw auto no-repeat;
+  }
+}
+@media (max-width: 600px) and (max-height: 600px) {
+  .auth[data-mode='signin'] .auth-panel > p {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .auth::before {
+    background:
+      linear-gradient(#04193488 0%, transparent 18svh, #001b3899 44svh, #031936 53svh),
+      url('/summit.webp') 51% calc(13svh - max(51vw, 40svh)) / max(108vw, 80svh) auto no-repeat;
   }
 }
 @media (max-width: 400px) {
@@ -626,6 +700,7 @@
   }
   .roles button {
     font-size: 13px;
+    gap: 4px;
   }
   .roles button svg {
     width: 15px;
@@ -640,35 +715,43 @@
     gap: 5px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 370px) {
   .roles button svg {
     display: none;
   }
   .signup {
     gap: 2px;
   }
+  .auth-panel .login-options label {
+    gap: 5px;
+  }
+  .auth-panel .stack .login-options label,
+  .login-options .text-link {
+    font-size: 12px;
+  }
 }
 @media (max-width: 860px) and (max-height: 710px) {
   .auth {
-    gap: 16px;
-    padding-block: 16px;
+    --vertical: max(12px, env(safe-area-inset-top));
+    padding-bottom: 12px;
   }
   .splash {
-    max-height: calc(14svh - 28px);
+    min-height: 68px;
+    max-height: 22svh;
   }
   .auth-panel,
   .auth-panel.create {
     --pad-y: 18px;
   }
   .roles {
-    margin: 16px 0;
+    margin: 15px 0;
   }
   .auth-panel .signin {
-    gap: 13px;
+    gap: 11px;
   }
   .signup {
-    margin-top: 19px;
-    padding-top: 12px;
+    margin-top: 16px;
+    padding-top: 11px;
   }
 }
 @media (forced-colors: active) {

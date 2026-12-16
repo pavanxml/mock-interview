@@ -31,7 +31,7 @@ import { homes, type Person, type Summary, dateLabel, statusLabels } from '@/lib
 import { Details, Password } from './Fields';
 import { type Act, Empty, Interview, Scheduler } from './Booking';
 import WorkspaceNav, { icons, labels, workspaceTab, initials } from './WorkspaceNav';
-import { Agenda, AvailabilityEditor, dayLabel, indiaDate } from './Calendar';
+import { Agenda, CompactAgenda, AvailabilityEditor, dayLabel, indiaDate } from './Calendar';
 import { BookingBreakdown, ResultsStrip } from './InterviewInsights';
 import { RecoverySettings } from './Recovery';
 
@@ -385,6 +385,25 @@ function Content({
     ['requested', 'scheduled', 'accepted', 'checking'].includes(b.state)
   );
   const pending = people.filter((p) => p.status === 'pending');
+  const today = indiaDate();
+  const todayCount = active.filter((b) => indiaDate(Date.parse(b.starts)) === today).length;
+  const nextDay = active
+    .map((b) => indiaDate(Date.parse(b.starts)))
+    .filter((d) => d > today)
+    .sort()[0];
+  const scheduleNote = todayCount
+    ? todayCount + (todayCount === 1 ? ' interview today' : ' interviews today')
+    : nextDay
+      ? 'Next interview · ' + dayLabel(nextDay)
+      : '';
+  const requests = active.filter((b) => b.state === 'requested').length;
+  const summary =
+    admin && pending.length
+      ? pending.length +
+        (pending.length === 1 ? ' application awaits review' : ' applications await review')
+      : user.role === 'interviewer' && requests
+        ? requests + (requests === 1 ? ' new request' : ' new requests') + ' to review'
+        : scheduleNote;
   function page(children: ReactNode, total?: number, found = total) {
     const role = user.role,
       home = homes[role],
@@ -431,6 +450,7 @@ function Content({
             </span>
           )}
           <div>
+            {tab === 'overview' && <div className="role-caption">{role} workspace</div>}
             <div className="title-line">
               <h1>
                 {tab === 'overview' ? 'Welcome back, ' + user.name.split(' ')[0] : labels[tab]}
@@ -442,7 +462,7 @@ function Content({
                 </span>
               )}
             </div>
-            <p>{hints[tab]}</p>
+            <p>{tab === 'overview' && summary ? summary : hints[tab]}</p>
           </div>
           {role === 'student' && tab !== 'book' && (
             <a className="primary" href="/student-interview-booking">
@@ -661,11 +681,13 @@ function Content({
                 <span className="stat-icon">
                   <StatIcon size={21} />
                 </span>
+                <ArrowUpRight className="stat-link" size={16} aria-hidden="true" />
               </a>
             );
           })}
         </div>
       )}
+      {tab === 'overview' && <CompactAgenda bookings={active} filter={date} onSelect={pick} />}
       <div className={tab === 'overview' ? 'overview-grid' : 'contents'}>
         <div className="stack booking-list" ref={results}>
           {tab === 'overview' && (
@@ -770,7 +792,7 @@ function Content({
               ) : null}
             </Empty>
           )}
-          {tab === 'overview' && !active.length && <OverviewLinks data={data} />}
+          {tab === 'overview' && <OverviewLinks data={data} />}
           {tab === 'overview' && (
             <section className="panel update-card">
               <div className="between section-title">

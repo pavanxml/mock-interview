@@ -124,9 +124,24 @@ try {
   await run('ds', 'book', booking, 400);
   await run('s', 'book', { ...booking, id: demoId }, 400);
   await run('ds', 'book', { ...booking, id: demoId });
-  assert.equal((await run('di', 'overview')).bookings.length, 1);
+  const demoRequests = (await run('di', 'overview')).bookings;
+  assert.equal(demoRequests.length, 1);
+  const request = demoRequests[0];
+  assert((await run('ds', 'overview')).slots[demoId].includes(request.starts));
+  await run('ds', 'booking', { id: request.id, action: 'cancel' });
+  assert.equal((await run('di', 'overview')).bookings[0].state, 'cancelled');
+  assert.equal((await run('ds', 'overview')).slots[demoId], undefined);
+  await run('ds', 'book', { ...booking, id: demoId });
+  console.log('PASS cancelling a request frees the same slot for rebooking');
   assert.equal((await run('s', 'overview')).slots[demoId], undefined);
   console.log('PASS single admin alias and two-way demo booking isolation');
+  const schedule = { days: mentor.days, hours: [13, 14] };
+  await run('s', 'availability', schedule, 403);
+  await run('i', 'availability', schedule);
+  assert.deepEqual((await run('s', 'overview')).people[0].hours, schedule.hours);
+  await run('s', 'book', booking, 400);
+  await run('i', 'availability', { ...schedule, hours: mentor.hours });
+  console.log('PASS interviewer availability changes block stale booking requests');
   await run('s', 'book', { ...booking, hour: 6 }, 400);
   await run('s', 'book', booking);
   await run('o', 'book', booking, 409);
@@ -220,7 +235,10 @@ try {
     });
     assert.equal(page.status, 200);
     const html = await page.text();
-    for (const element of [label, 'Search workspace', 'Account menu'])
+    if (label === 'Booking breakdown') assert(html.includes('aria-label="Interview calendar"'));
+    if (path.startsWith('/student-interview-booking'))
+      assert(html.includes('aria-label="Booking steps"'));
+    for (const element of [label, 'Search workspace', 'Account menu', 'Quick navigation'])
       assert(html.includes(element), path + ' missing ' + element);
     assert(!html.includes('class="trail"'));
   }

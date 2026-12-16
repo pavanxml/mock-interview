@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Save } from 'lucide-react';
+import { ChevronDown, CalendarDays, ChevronLeft, ChevronRight, Clock3, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { dates, hourLabel, slotKey, weekdays, type Summary, type Booking } from '@/lib/model';
 import { Availability, availability } from './Fields';
@@ -107,6 +107,80 @@ export function Calendar({
         })}
       </div>
     </div>
+  );
+}
+
+// Keep the next seven dates in reach when the side calendar stacks below the list.
+export function CompactAgenda({
+  bookings,
+  filter,
+  onSelect,
+}: {
+  bookings: Booking[];
+  filter: string;
+  onSelect: (day: string) => void;
+}) {
+  const [expanded, expand] = useState(false);
+  const today = indiaDate();
+  const anchor = filter || today;
+  const start =
+    filter && (filter < today || Date.parse(filter) - Date.parse(today) >= 7 * 86400000)
+      ? filter
+      : today;
+  const days = Array.from({ length: 7 }, (_, i) =>
+    new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10)
+  );
+  const marked = bookings.map((b) => indiaDate(Date.parse(b.starts)));
+  const select = (day: string) => {
+    onSelect(filter === day ? '' : day);
+    expand(false);
+  };
+  return (
+    <section className="compact-agenda panel" aria-label="Interview calendar">
+      <div className="between">
+        <button type="button" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          <CalendarDays size={16} />
+          {expanded
+            ? 'Back to week'
+            : new Date(anchor).toLocaleDateString('en-GB', {
+                timeZone: 'UTC',
+                month: 'long',
+                year: 'numeric',
+              })}
+          <ChevronDown size={15} />
+        </button>
+        {filter ? (
+          <button onClick={() => select(filter)} className="text-link" type="button">
+            Clear date
+          </button>
+        ) : (
+          <small>India time</small>
+        )}
+      </div>
+      {expanded ? (
+        <Calendar selected={filter} marked={marked} onSelect={select} />
+      ) : (
+        <div className="week-strip">
+          {days.map((day) => {
+            const n = marked.filter((d) => d === day).length;
+            return (
+              <button
+                key={day}
+                type="button"
+                aria-pressed={day === filter}
+                aria-current={day === today ? 'date' : undefined}
+                aria-label={dayLabel(day) + ', ' + n + (n === 1 ? ' interview' : ' interviews')}
+                onClick={() => select(day)}
+              >
+                <small>{weekdays[new Date(day).getUTCDay()]}</small>
+                <strong>{Number(day.slice(-2))}</strong>
+                {n > 0 && <i />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

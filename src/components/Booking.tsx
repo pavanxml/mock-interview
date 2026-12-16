@@ -1,9 +1,10 @@
 'use client';
 import { Calendar, dayLabel, indiaDate } from './Calendar';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowRight,
+  ArrowLeft,
   Clock3,
   CalendarDays,
   CalendarX,
@@ -77,6 +78,18 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
     [date, day] = useState(''),
     [hour, time] = useState(0);
   const [done, setDone] = useState(false);
+  const [step, setStep] = useState(1);
+  const progress = useRef<HTMLDivElement>(null);
+  function advance(next: number) {
+    setStep(next);
+    requestAnimationFrame(() => {
+      const nav = progress.current;
+      nav?.closest('.workspace')?.scrollTo(0, 0);
+      nav
+        ?.querySelector<HTMLButtonElement>('[aria-current="step"]')
+        ?.focus({ preventScroll: true });
+    });
+  }
   const options = [...new Set(data.people.flatMap((p) => p.topics))].sort();
   const mentors = data.people.filter((p) => p.topics.includes(topic));
   const person = mentors.find((p) => p.id === id);
@@ -121,19 +134,43 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
     );
   const current = days.includes(date) ? date : days[0] || '';
   const ready = !!person && !!current && current === date && slots(current).includes(hour);
+  // If a refresh took a selected slot, return to the earliest step that needs attention.
+  const currentStep = !person ? 1 : step === 3 && !ready ? 2 : step;
   return (
     <form
       className="schedule-grid"
+      data-step={currentStep}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (progress.current?.getClientRects().length && currentStep !== 3) {
+          if (currentStep === 1 && person) advance(2);
+          else if (currentStep === 2 && ready) advance(3);
+          return;
+        }
         if (
           ready &&
           (await act('book', { id, topic, date, hour, minutes, amount }, 'Interview requested'))
-        )
+        ) {
+          progress.current?.closest('.workspace')?.scrollTo(0, 0);
           setDone(true);
+        }
       }}
     >
-      <section className="panel stack">
+      <div className="booking-progress" role="group" aria-label="Booking steps" ref={progress}>
+        {['Details', 'Date & time', 'Review'].map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            disabled={i === 1 ? !person : i === 2 && !ready}
+            aria-current={currentStep === i + 1 ? 'step' : undefined}
+            onClick={() => advance(i + 1)}
+          >
+            <span>{i < currentStep - 1 ? <CircleCheck size={16} /> : i + 1}</span>
+            {name}
+          </button>
+        ))}
+      </div>
+      <section className="panel stack booking-details">
         <h2>
           <span className={'step' + (person ? ' complete' : '')}>
             {person ? <CircleCheck size={18} /> : 1}
@@ -217,14 +254,29 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
             ))}
           </div>
         </fieldset>
+        <div className="booking-next">
+          <div className="between">
+            <span>Session price</span>
+            <strong>{money(amount)}</strong>
+          </div>
+          <button className="primary" type="button" disabled={!person} onClick={() => advance(2)}>
+            Choose date &amp; time <ArrowRight size={17} />
+          </button>
+        </div>
       </section>
-      <section className="panel stack">
+      <section className="panel stack booking-time">
         <h2>
           <span className={'step' + (ready ? ' complete' : '')}>
             {ready ? <CircleCheck size={18} /> : 2}
           </span>{' '}
           Date &amp; time
         </h2>
+        <div className="booking-next">
+          <button type="button" className="text-link" onClick={() => advance(1)}>
+            <ArrowLeft size={16} />
+            {topic} · {person?.name} · {minutes} min
+          </button>
+        </div>
         <Calendar
           key={id + ':' + days[0]}
           selected={current}
@@ -262,6 +314,11 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
         ) : (
           <p>No open times in the next 14 days. Try another interviewer.</p>
         )}
+        <div className="booking-next">
+          <button type="button" disabled={!ready} className="primary" onClick={() => advance(3)}>
+            Review request <ArrowRight size={17} />
+          </button>
+        </div>
       </section>
       <section className="panel stack request-summary" aria-label="Interview summary">
         <h2>
@@ -301,7 +358,12 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
             ? 'Pay via UPI after acceptance. An admin will verify your transfer.'
             : 'No payment required.'}
         </p>
-        <button disabled={!ready} className="primary">
+        <div className="booking-next">
+          <button type="button" className="text-link" onClick={() => advance(2)}>
+            <ArrowLeft size={16} /> Change date or time
+          </button>
+        </div>
+        <button type="submit" disabled={!ready} className="primary">
           Request interview <ArrowRight size={17} />
         </button>
       </section>

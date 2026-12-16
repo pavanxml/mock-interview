@@ -2,6 +2,8 @@
 import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
+  Timer,
+  ChartNoAxesColumn,
   ArrowLeft,
   BriefcaseBusiness,
   GraduationCap,
@@ -34,42 +36,37 @@ const introductions = {
   student: [
     'Practice today.',
     'Own the interview.',
-    'Build confidence with live mock interviews and personal feedback.',
+    'Meet an interviewer one-on-one and leave with a clear plan for what to practice next.',
   ],
   interviewer: [
     'Share your skills.',
     'Guide a candidate.',
-    'Help candidates practice for the roles they want.',
+    'Run live mock interviews on your schedule and give candidates feedback they can act on.',
   ],
   admin: [
     'Your interviews.',
     'One workspace.',
-    'Keep your interview program running smoothly from application to feedback.',
+    'Manage the people, bookings and payments behind every mock interview.',
   ],
 } as const;
 
 const guide: Record<Role, [LucideIcon, string, string][]> = {
   student: [
-    [UsersRound, 'Find your interviewer', 'Choose a topic and compare interviewer profiles.'],
-    [CalendarClock, 'Book a session', 'Pick an available time and a session length.'],
-    [FileChartColumn, 'Track your progress', 'Review your scores and download feedback.'],
+    [UsersRound, 'Choose an expert', 'Compare interviewers by topic and experience.'],
+    [CalendarClock, 'Book your slot', 'Pick a date, time and session length.'],
+    [FileChartColumn, 'Review feedback', 'See your score and next steps after the call.'],
   ],
   interviewer: [
-    [CalendarClock, 'Set your schedule', 'Choose weekly hours and preview open slots.'],
-    [Video, 'Host an interview', 'Review the résumé and share a meeting link.'],
-    [ListChecks, 'Give feedback', 'Rate readiness and suggest what to practice.'],
+    [CalendarClock, 'Set your hours', 'Choose weekly hours and preview open slots.'],
+    [Video, 'Host a session', 'Review the résumé and share a meeting link.'],
+    [ListChecks, 'Give feedback', 'Score the session and suggest what to practice.'],
   ],
   admin: [
-    [UserCheck, 'Review applications', 'Check interviewer profiles and approve access.'],
-    [CalendarCheck2, 'Manage bookings', 'Follow requests, schedules and outcomes.'],
-    [Wallet, 'Verify payments', 'Check transfer references against bank records.'],
+    [UserCheck, 'Review applicants', 'Check profiles and approve interviewers.'],
+    [CalendarCheck2, 'Track bookings', 'Follow requests, schedules and outcomes.'],
+    [Wallet, 'Verify transfers', 'Match references to your bank records.'],
   ],
 };
-const facts = [
-  ['1:1', 'Live interviews'],
-  [Math.min(...durations) + '–' + Math.max(...durations) + ' min', 'Session length'],
-  ['10-point', 'Readiness scale'],
-];
 
 function Welcome({ role }: { role: Role }) {
   const [lead, accent, detail] = introductions[role];
@@ -83,29 +80,33 @@ function Welcome({ role }: { role: Role }) {
             <em>{accent}</em>
           </p>
           <div className="intro">{detail}</div>
-          <ul className="role-guide">
-            {guide[role].map(([Icon, title, copy]) => (
-              <li key={title}>
-                <span>
-                  <Icon size={19} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>{title}</strong>
-                  <small>{copy}</small>
-                </div>
-              </li>
-            ))}
+          <ul className="interview-facts" aria-label="Interview format">
+            <li>
+              <Video />
+              Live 1:1 sessions
+            </li>
+            <li>
+              <Timer />
+              {Math.min(...durations)}–{Math.max(...durations)} min
+            </li>
+            <li>
+              <ChartNoAxesColumn />
+              10-point score
+            </li>
           </ul>
         </div>
       </div>
-      <dl className="interview-facts" aria-label="Interview format">
-        {facts.map(([value, label]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
+      <ol className="role-guide" key={role} aria-label="How it works">
+        {guide[role].map(([Icon, title, copy]) => (
+          <li key={title}>
+            <span>
+              <Icon aria-hidden="true" />
+            </span>
+            <strong>{title}</strong>
+            <small>{copy}</small>
+          </li>
         ))}
-      </dl>
+      </ol>
     </aside>
   );
 }
@@ -165,11 +166,14 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
     setBusy(false);
   }
   return (
-    <main className="auth">
+    <main
+      className="auth"
+      data-mode={recoveryCode ? 'complete' : signup ? 'create' : reset ? 'reset' : 'signin'}
+    >
       <Welcome role={role} />
+      <ThemeToggle />
       <section className="entry">
         <div className={'auth-panel' + (signup ? ' create' : '')}>
-          <ThemeToggle />
           {recoveryCode ? (
             <div className="stack">
               <CheckCircle2 className="text-primary" size={42} />
@@ -205,13 +209,7 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
               ) : (
                 <>
                   <h1>Welcome back</h1>
-                  <p>
-                    {student
-                      ? 'Sign in to your student workspace.'
-                      : admin
-                        ? 'Sign in to your admin workspace.'
-                        : 'Sign in to your interviewer workspace.'}
-                  </p>
+                  <p>Sign in to your {role} workspace.</p>
                   <div className="roles" role="group" aria-label="Sign in as">
                     {roles.map(({ id, name, Icon }) => (
                       <button

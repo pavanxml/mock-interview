@@ -33,6 +33,7 @@ import {
   CalendarDays,
   Inbox,
   Menu,
+  Ellipsis,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -78,6 +79,17 @@ export const icons: Record<string, LucideIcon> = {
   settings: SlidersHorizontal,
   security: Activity,
   notifications: Bell,
+};
+const shortcuts = {
+  student: ['overview', 'upcoming', 'book', 'feedback'],
+  interviewer: ['overview', 'requests', 'upcoming', 'availability'],
+  admin: ['overview', 'approvals', 'upcoming', 'security'],
+} satisfies Record<Role, string[]>;
+const mobileLabels: Record<string, string> = {
+  overview: 'Home',
+  book: 'Book',
+  availability: 'Hours',
+  approvals: 'Applicants',
 };
 const sections = {
   student: [
@@ -262,6 +274,14 @@ export default function WorkspaceNav({
     setPopup(null);
     menu.current?.close();
   }, [selected]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 971px)');
+    const closeMenu = () => {
+      if (desktop.matches) menu.current?.close();
+    };
+    desktop.addEventListener('change', closeMenu);
+    return () => desktop.removeEventListener('change', closeMenu);
+  }, []);
   function visit(tab: string, filter = '') {
     setPopup(null);
     menu.current?.close();
@@ -415,6 +435,9 @@ export default function WorkspaceNav({
             >
               <Menu size={21} />
             </button>
+            <a className="phone-brand" href={home} aria-label="Rock Interviews home">
+              <Brand />
+            </a>
             <span>
               <CalendarDays size={16} />
               {dayLabel(indiaDate())}
@@ -611,6 +634,38 @@ export default function WorkspaceNav({
           </div>
         </header>
         {children}
+        <nav className="quick-nav" aria-label="Quick navigation">
+          {shortcuts[role].map((tab) => {
+            const Icon = icons[tab],
+              pending = count(tab);
+            return (
+              <a
+                key={tab}
+                href={home + '?tab=' + tab}
+                aria-label={labels[tab] + (pending ? ', ' + pending + ' pending' : '')}
+                aria-current={selected === tab ? 'page' : undefined}
+              >
+                <span>
+                  <Icon size={20} aria-hidden="true" />
+                  {pending > 0 && <i />}
+                </span>
+                {mobileLabels[tab] || labels[tab]}
+              </a>
+            );
+          })}
+          <button
+            type="button"
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            data-active={!shortcuts[role].includes(selected)}
+            onClick={() => menu.current?.showModal()}
+          >
+            <span>
+              <Ellipsis size={21} aria-hidden="true" />
+            </span>
+            More
+          </button>
+        </nav>
       </div>
     </div>
   );
