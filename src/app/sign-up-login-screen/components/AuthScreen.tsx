@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
@@ -72,7 +73,9 @@ function Welcome({ role }: { role: Role }) {
   const [lead, accent, detail] = introductions[role];
   return (
     <aside className="splash" aria-label="About Rock Interviews">
-      <Brand />
+      <Link prefetch={false} className="auth-home" href="/" aria-label="Rock Interviews home">
+        <Brand />
+      </Link>
       <div className="pitch" aria-live="polite" aria-atomic="true">
         <div key={role}>
           <p>
@@ -111,9 +114,17 @@ function Welcome({ role }: { role: Role }) {
   );
 }
 
-export default function AuthScreen({ initial, setup }: { initial: Role; setup: boolean }) {
+export default function AuthScreen({
+  initial,
+  create,
+  booking,
+}: {
+  initial: Role;
+  create: boolean;
+  booking?: string;
+}) {
   const [role, setRole] = useState<Role>(initial),
-    [signup, setSignup] = useState(setup),
+    [signup, setSignup] = useState(create),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [recoveryCode, setCode] = useState(''),
@@ -157,7 +168,12 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
         } catch {
           /* Storage can be restricted. */
         }
-        location.replace(homes[role]);
+        location.replace(
+          student && booking !== undefined
+            ? '/student-interview-booking' +
+                (booking ? '?topic=' + encodeURIComponent(booking) : '')
+            : homes[role]
+        );
         return;
       }
     } catch (ex) {
@@ -209,7 +225,13 @@ export default function AuthScreen({ initial, setup }: { initial: Role; setup: b
               ) : (
                 <>
                   <h1>Welcome back</h1>
-                  <p>Sign in to your {role} workspace.</p>
+                  <p>
+                    {student && booking !== undefined
+                      ? booking
+                        ? 'Sign in to check availability for ' + booking + '.'
+                        : 'Sign in to choose your mock interview.'
+                      : 'Sign in to your ' + role + ' workspace.'}
+                  </p>
                   <div className="roles" role="group" aria-label="Sign in as">
                     {roles.map(({ id, name, Icon }) => (
                       <button

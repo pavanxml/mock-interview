@@ -32,12 +32,18 @@ export async function current(db: DB, token: string) {
     ).rows[0] || null
   );
 }
-export async function requireWorkspace(role?: Role) {
+export async function requireWorkspace(role?: Role, booking?: { topic?: string }) {
+  const signIn =
+    '/?role=' +
+    (role || 'student') +
+    (booking
+      ? '&book=1' + (booking.topic ? '&topic=' + encodeURIComponent(booking.topic) : '')
+      : '');
   const token = (await cookies()).get(cookieName)?.value;
-  if (!token) redirect('/?role=' + (role || 'student'));
+  if (!token) redirect(signIn);
   return transaction(async (db) => {
     const user = await current(db, token);
-    if (!user) redirect('/?role=' + (role || 'student'));
+    if (!user) redirect(signIn);
     if (role && role !== user.role) redirect(homes[user.role]);
     // Serialize PostgreSQL timestamps the same way as the overview endpoint.
     return JSON.parse(JSON.stringify(await summary(db, user))) as Summary;

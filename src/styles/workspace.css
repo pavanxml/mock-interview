@@ -79,7 +79,7 @@
 }
 .sidebar,
 .menu {
-  background: linear-gradient(174deg, #061934, #092747 68%, #0b3351);
+  background: linear-gradient(165deg, #061b35 18%, #092945 75%, #0b3e4d);
   color: #fff;
   padding: 0 12px 10px;
   min-height: 0;
@@ -179,20 +179,21 @@
   color: #fff;
 }
 .shell :is(.sidebar, .menu) nav a[aria-current] {
-  background: linear-gradient(105deg, #174ea9, #1d63d5);
+  background: linear-gradient(105deg, #165060, #0f394e);
   color: #fff;
   font-weight: 600;
   box-shadow:
-    inset 0 1px #80baff6b,
+    inset 3px 0 #64eed9,
+    inset 0 0 0 1px #69dfce35,
     0 3px 10px #03163042;
 }
 .nav-brand .rock-brand b,
 .menu .rock-brand b {
-  color: #85e6ff;
+  color: #70efda;
   font-weight: inherit;
 }
 .shell :is(.sidebar, .menu) nav a[aria-current] svg {
-  color: #fff;
+  color: #68f4df;
   stroke-width: 2.1;
 }
 .shell :is(.sidebar, .menu) nav a:focus-visible {
@@ -410,7 +411,7 @@
   font-size: 13px;
   font-weight: 600;
   border-radius: 50%;
-  background: linear-gradient(145deg, #0d7689, #153fa2);
+  background: linear-gradient(145deg, #077e81, #0d3d67);
   color: white;
   box-shadow: inset 0 1px #ffffff36;
 }
@@ -660,7 +661,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 7px;
-  color: #8de9ff;
+  color: #70efda;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 11px;
@@ -682,16 +683,16 @@
   color: #d2e6fb;
 }
 .welcome-banner > .primary {
-  background: white;
-  color: #113561;
-  box-shadow: 0 3px 12px #02163030;
+  color: #041f33;
+  background: #64efdb;
+  box-shadow: 0 3px 13px #041d3255;
 }
 .welcome-banner > .primary:hover {
-  background: #eaf6ff;
-  color: #094dc1;
+  background: #9cfff0;
+  color: #06263e;
 }
 .welcome-banner > .primary svg {
-  color: #1b61da;
+  color: inherit;
 }
 .workspace .toolbar {
   padding: 0;
@@ -1345,7 +1346,7 @@
   width: 100%;
   padding: 1px 0 2px;
   text-align: center;
-  background: #235fd0;
+  background: #006e76;
   color: white;
   font-weight: 600;
   letter-spacing: 0.07em;
@@ -2216,7 +2217,7 @@
   transition: transform 0.2s;
 }
 .payment-mode input:checked {
-  background: #1366dd;
+  background: #007879;
 }
 .payment-mode input:checked::after {
   transform: translateX(15px);
@@ -2296,9 +2297,9 @@
 }
 .schedule-grid .chips input:checked + span,
 .weekly-grid .chips input:checked + span {
-  background: #185ddd;
+  background: #006d77;
   color: #fff;
-  border-color: #1457db;
+  border-color: #00656d;
   box-shadow: inset 0 1px #ffffff26;
 }
 .booking-sent {
@@ -2754,7 +2755,7 @@
     color: inherit;
   }
   .week-strip button[aria-pressed='true'] {
-    background: #185bdb;
+    background: #006d77;
     color: white;
   }
   .week-strip button[aria-pressed='true'] small {
@@ -2804,7 +2805,7 @@
   }
   .booking-progress button[aria-current] span {
     color: white;
-    background: #185bdb;
+    background: #006d77;
   }
   .schedule-grid h2 .step {
     display: none;
@@ -2846,5 +2847,36 @@
   }
   .week-strip {
     gap: 2px;
+  }
+}
+
+.shell .inner-heading .page-symbol {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 12px;
+}
+.workspace .stat:first-child .stat-icon {
+  color: var(--primary);
+  background: var(--tint);
+}
+.workspace .stat:nth-child(2) .stat-icon {
+  color: var(--info);
+  background: var(--info-bg);
+}
+.workspace .toolbar .reset-filters {
+  border-radius: 9px;
+}
+.shell .topbar {
+  box-shadow: 0 1px 6px #071e3606;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .workspace :is(.panel.session, .panel.stat) {
+    transition:
+      box-shadow 0.18s,
+      border-color 0.18s,
+      transform 0.18s;
+  }
+  .workspace :is(.panel.session, .panel.stat):hover {
+    box-shadow: 0 6px 16px #0e394910;
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
   }
 }

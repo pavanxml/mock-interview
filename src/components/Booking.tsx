@@ -179,6 +179,11 @@ export function Scheduler({ data, act, mentorId }: { data: Summary; act: Act; me
         </h2>
         <label>
           Topic
+          {requestedTopic && !requestedId && !matching.length && !topic && (
+            <span className="topic-notice" role="status">
+              No interviewer currently offers {requestedTopic}. Choose another topic below.
+            </span>
+          )}
           <select
             value={topic}
             required

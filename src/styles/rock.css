@@ -162,14 +162,14 @@ small {
   border-radius: 8px;
 }
 .primary {
-  background: linear-gradient(165deg, #226bf0, #1457db);
+  background: linear-gradient(145deg, #007e80, #00616f);
   color: #fff;
   box-shadow:
     inset 0 1px #ffffff24,
-    0 3px 7px #0048cc20;
+    0 3px 7px #00637121;
 }
 .primary:hover {
-  background: linear-gradient(165deg, #125dda, #154aba);
+  background: linear-gradient(145deg, #006c74, #004859);
 }
 
 .secondary {
@@ -571,4 +571,40 @@ small {
 }
 .recovery .text-link {
   margin-top: 6px;
+}
+
+.topic-notice {
+  display: block;
+  padding-block: 5px;
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-panel,
+  .workspace .inner-heading,
+  .workspace .welcome-banner {
+    animation: rock-arrive 0.24s ease-out;
+  }
+  @keyframes rock-arrive {
+    from {
+      opacity: 0.3;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  :is(.auth, .shell) :is(.primary, .secondary, .danger) {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      box-shadow 0.2s,
+      transform 0.18s;
+  }
+  :is(.auth, .shell) :is(.primary, .secondary, .danger):not([disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px #0826461a;
+  }
 }
