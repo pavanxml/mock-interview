@@ -1,0 +1,183 @@
+html:has(.practice-round[open]) {
+  overflow: hidden;
+}
+.practice-round {
+  width: min(510px, 93vw);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: var(--panel);
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  border-radius: 21px;
+  box-shadow: 0 24px 90px #00122645;
+  overscroll-behavior: contain;
+}
+.practice-round::backdrop {
+  background: #020d21af;
+  backdrop-filter: blur(6px);
+}
+.practice-round header,
+.practice-round button,
+.timer-row,
+.timer-row span,
+.practice-round summary,
+.practice-round li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.practice-round header {
+  color: white;
+  background:
+    linear-gradient(95deg, #061b35 5%, #062642cf),
+    url(/horizon.webp) center 56% / cover;
+  padding: 14px 18px 14px 6%;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.market .practice-round h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.practice-round button {
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.practice-round header button {
+  background: #ffffff1f;
+}
+.practice-round header button:hover {
+  background: #ffffff3a;
+}
+.practice-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 5% 6% 6%;
+  gap: 18px;
+}
+.practice-body label {
+  position: relative;
+}
+.practice-body label svg {
+  position: absolute;
+  right: 14px;
+  top: calc(50% - 9px);
+  pointer-events: none;
+}
+.practice-body select {
+  appearance: none;
+  border-radius: 9px;
+  padding: 10px 38px 10px 12px;
+  background: var(--panel);
+  font-weight: 500;
+  border: 1px solid var(--line);
+  width: 100%;
+  cursor: pointer;
+}
+.market .practice-body h3 {
+  font-size: clamp(21px, 4vw, 26px);
+  text-wrap: pretty;
+}
+.timer-row {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  font-weight: 600;
+}
+.timer-row span {
+  margin-right: auto;
+}
+.timer-row button {
+  border: 1px solid var(--line);
+}
+.timer-row button:hover {
+  background: var(--tint);
+}
+.timer-row button:first-of-type {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+  padding-inline: 12px;
+}
+.timer-row button:first-of-type:hover {
+  filter: brightness(1.1);
+}
+.practice-clock progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 14px 0 10px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--border);
+  accent-color: var(--primary);
+}
+.practice-clock progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.practice-clock progress::-webkit-progress-value {
+  background: var(--primary);
+}
+.practice-clock p {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.practice-round details {
+  padding-inline: 14px;
+  background: var(--background);
+  border-radius: 10px;
+}
+.practice-round summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.practice-round summary::-webkit-details-marker {
+  display: none;
+}
+.practice-round summary svg:last-child {
+  margin-left: auto;
+}
+.practice-round details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.practice-round li {
+  align-items: flex-start;
+  padding-bottom: 12px;
+  font-size: 15px;
+}
+.practice-round li svg {
+  flex: none;
+  color: var(--primary);
+  margin-top: 4px;
+}
+.practice-round .sea-button {
+  padding-inline: 12px;
+}
+@media (max-width: 380px) {
+  .timer-row {
+    gap: 5px;
+    font-size: 20px;
+  }
+  .timer-row span svg {
+    display: none;
+  }
+  .timer-row button:first-of-type {
+    padding-inline: 8px;
+  }
+}

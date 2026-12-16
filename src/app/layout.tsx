@@ -9,6 +9,8 @@ import '../styles/access.css';
 import '../styles/workspace.css';
 import { Toaster } from 'sonner';
 export const metadata: Metadata = {
+  // Sign-in, account and workspace pages inherit this. Only the public homepage opts in.
+  robots: { index: false, follow: false },
   title: 'Rock Interviews | Live mock interviews',
   description:
     'Practice one-on-one with an interviewer, get personal feedback and prepare for your next opportunity.',

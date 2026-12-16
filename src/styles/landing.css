@@ -45,6 +45,30 @@ html:has(.market) {
   z-index: 10;
   border-bottom: 1px solid #ffffff1a;
 }
+.market header.market-header {
+  background-color: #061b35f5;
+  backdrop-filter: blur(16px);
+}
+.market-header nav a {
+  position: relative;
+}
+.market-header nav a[aria-current] {
+  color: var(--ocean);
+}
+@media (min-width: 1041px) {
+  .market-header nav a::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -9px;
+    height: 2px;
+    background: var(--ocean);
+    transform: scaleX(0);
+    transition: transform 180ms;
+  }
+  .market-header nav a:is(:hover, [aria-current])::after {
+    transform: scaleX(1);
+  }
+}
 .market-header .market-wrap,
 .market footer .market-wrap,
 .market nav,
@@ -55,8 +79,8 @@ html:has(.market) {
 .hero-actions,
 .hero-actions > a,
 .market-kicker,
-.market-copy li,
-.market-copy ul,
+.market-copy > ul li,
+.market-copy > ul,
 .market-heading,
 .mentor-band,
 .report-paper header,
@@ -104,7 +128,7 @@ html:has(.market) {
 }
 .market nav a:hover,
 .market-actions > a:not(.sea-button):hover,
-.hero-actions > a:last-child:hover {
+.try-round:hover {
   color: var(--ocean);
 }
 .market-actions {
@@ -183,8 +207,8 @@ html:has(.market) {
 }
 .market-hero::before {
   background: url(/horizon.webp) center 62% / cover no-repeat;
-  mask-image: linear-gradient(0deg, #000 0%, #0009 25%, transparent 74%);
-  opacity: 0.68;
+  mask-image: linear-gradient(0deg, #000 0%, #000b 28%, transparent 80%);
+  opacity: 0.8;
 }
 .market-hero::after {
   background:
@@ -228,6 +252,15 @@ html:has(.market) {
   position: relative;
   font-style: normal;
   color: var(--ocean);
+  background: linear-gradient(100deg, #72fbe0 5%, #56d8fa);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-right: 0.03em;
+}
+@media (forced-colors: active) {
+  .market-copy em {
+    -webkit-text-fill-color: currentColor;
+  }
 }
 .market-copy em svg {
   width: 86%;
@@ -238,7 +271,7 @@ html:has(.market) {
   transform: rotate(-1deg);
   color: #59e5d8;
 }
-.market-copy p {
+.market-copy > p {
   font-size: clamp(17px, 1.34vw, 21px);
   line-height: 1.55;
   color: #d3e2f3;
@@ -250,28 +283,41 @@ html:has(.market) {
   margin: 30px 0 23px;
   font-weight: 600;
 }
-.hero-actions > a:last-child {
+.try-round {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   gap: 9px;
 }
-.hero-actions > a:last-child span {
+.try-round span {
   display: grid;
   place-items: center;
-  width: 29px;
-  height: 29px;
-  border: 1px solid #ffffff77;
+  width: 32px;
+  height: 32px;
+  color: var(--ocean);
+  border: 1px solid #93fff594;
+  padding-left: 2px;
+  background: #5ff1db15;
   border-radius: 50%;
+  transition:
+    background 0.18s,
+    color 0.18s;
 }
-.market-copy ul {
+.try-round:hover span {
+  background: var(--ocean);
+  color: var(--ink);
+}
+.market-copy > ul {
   color: #d7e6f4;
   gap: clamp(12px, 1.45vw, 26px);
   font-size: 14px;
   font-weight: 500;
 }
-.market-copy li {
+.market-copy > ul li {
   gap: 5px;
   white-space: nowrap;
 }
-.market-copy li svg {
+.market-copy > ul li svg {
   width: 16px;
   height: 16px;
   stroke-width: 2.6;
@@ -380,9 +426,56 @@ html:has(.market) {
   font-size: 15px;
   text-shadow: 0 1px 3px #001628;
 }
-.call-name svg {
-  color: var(--ocean);
-  width: 20px;
+.audio-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 1.35em;
+}
+.audio-wave i {
+  width: 2px;
+  height: 35%;
+  border-radius: 2px;
+  background: var(--ocean);
+}
+.audio-wave i:nth-child(even) {
+  height: 75%;
+}
+.audio-wave i:nth-child(3) {
+  height: 100%;
+}
+.audio-wave i:nth-child(4) {
+  height: 59%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes market-wave {
+    to {
+      transform: scaleY(0.28);
+    }
+  }
+  @keyframes market-stroke {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  .market-copy em svg {
+    animation: market-stroke 0.55s 0.28s ease-out both;
+  }
+  .audio-wave i {
+    animation: market-wave 0.4s ease-in-out 8 alternate;
+  }
+  .audio-wave i:nth-child(even) {
+    animation-delay: -0.27s;
+  }
+  .audio-wave i:nth-child(3) {
+    animation-duration: 0.53s;
+  }
+  .call-scene:hover .audio-wave i {
+    animation-iteration-count: infinite;
+  }
 }
 .call-guest {
   position: absolute;
@@ -503,12 +596,12 @@ html:has(.market) {
   margin-top: 24px;
 }
 @media (min-width: 1161px) {
-  .topic-search + .topic-list {
+  .topic-controls + .topic-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 460px) {
-  .topic-search + .topic-list > a > svg {
+  .topic-controls + .topic-list > a > svg {
     display: none;
   }
 }
@@ -556,30 +649,42 @@ html:has(.market) {
   width: 62%;
   height: 62%;
 }
-.topic-list a:nth-child(6n + 2) > span {
+.topic-list a[data-tone='1'] > span {
   background: #fff2d7;
   color: #b56208;
 }
-.topic-list a:nth-child(6n + 3) > span {
+.topic-list a[data-tone='2'] > span {
   background: #efeaff;
   color: #7141c5;
 }
-.topic-list a:nth-child(6n + 4) > span {
+.topic-list a[data-tone='3'] > span {
   background: #ddf7ed;
   color: #007961;
 }
-.topic-list a:nth-child(6n + 5) > span {
+.topic-list a[data-tone='4'] > span {
   background: #ffe9e4;
   color: #cd4b2f;
 }
-.topic-list a:nth-child(6n + 6) > span {
+.topic-list a[data-tone='5'] > span {
   background: #e6eeff;
   color: #375bc2;
 }
 .topic-foot {
+  display: flex;
+  gap: 7px;
+  align-items: center;
   color: var(--muted-foreground);
   font-size: 14px;
   margin-top: 18px;
+}
+.topic-foot svg {
+  flex: none;
+  color: var(--primary);
+}
+.topic-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .topic-search {
   margin: 18px 0;
@@ -619,28 +724,53 @@ html:has(.market) {
   margin-top: 36px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(24px, 5vw, 90px);
+  gap: clamp(16px, 1.5vw, 28px);
+}
+.market-steps li {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(22px, 2.1vw, 36px);
+  box-shadow: var(--shadow);
 }
 .market-steps li > div {
   position: relative;
   color: var(--teal);
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: -0.04em;
 }
 .market-steps li > div::before {
   content: '';
   order: 1;
   flex: 1;
-  height: 1px;
-  background: var(--line);
+  border-top: 1px dashed var(--line);
 }
-.market-steps li > div svg {
-  width: 32px;
-  height: 32px;
+.step-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: var(--tint);
+  display: grid;
+  place-items: center;
+}
+.market-steps li:nth-child(2) .step-icon {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.market-steps li:nth-child(3) .step-icon {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.step-icon svg {
+  width: 26px;
+  height: 26px;
   stroke-width: 1.7;
 }
-.market-steps li > div span {
+.step-number {
   order: 2;
+  color: var(--muted-foreground);
+  font-size: 24px;
+  font-weight: 500;
 }
 .market-steps h3 {
   margin: 17px 0 7px;
@@ -668,28 +798,35 @@ html:has(.market) {
   gap: 9px;
   margin-top: 26px;
 }
-.report-options button {
+.report-options button,
+.topic-categories button {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 9px 16px;
   font-weight: 500;
   font-size: 14px;
 }
-.report-options button:hover {
+.report-options button:hover,
+.topic-categories button:hover {
   border-color: var(--teal);
 }
-.report-options button[aria-pressed='true'] {
+.report-options button[aria-pressed='true'],
+.topic-categories button[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: white;
 }
-.dark .report-options button[aria-pressed='true'] {
+.dark .report-options button[aria-pressed='true'],
+.dark .topic-categories button[aria-pressed='true'] {
   background: var(--ocean);
   color: var(--ink);
 }
 .report-paper {
+  position: relative;
   overflow: hidden;
-  box-shadow: 0 8px 34px #071f4012;
+  box-shadow:
+    0 12px 35px #071f4013,
+    6px 6px 0 var(--tint);
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--panel);
@@ -710,6 +847,34 @@ html:has(.market) {
 .report-paper header strong {
   font-size: 27px;
   font-weight: 600;
+  display: flex;
+  align-items: baseline;
+}
+.sample-meter {
+  display: flex;
+  align-self: center;
+  gap: 3px;
+  margin-right: 12px;
+}
+.sample-meter i {
+  width: 5px;
+  height: 19px;
+  border-radius: 2px;
+  background: #ffffff30;
+  transition: background 0.2s;
+}
+.sample-meter i[data-filled='true'] {
+  background: var(--ocean);
+}
+.report-link,
+.questions-block .market-link {
+  margin-top: 17px;
+  width: fit-content;
+}
+.report-link:hover,
+.questions-block .market-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .report-paper header small {
   font-size: 16px;
@@ -791,6 +956,21 @@ html:has(.market) {
 }
 .market footer nav {
   font-weight: 400;
+  margin-left: auto;
+  padding-right: 16px;
+}
+.back-top {
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: white;
+  border: 1px solid #ffffff45;
+}
+.back-top:hover {
+  color: var(--ocean);
+  background: #ffffff10;
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes market-appear {
@@ -803,6 +983,7 @@ html:has(.market) {
       transform: none;
     }
   }
+  .practice-round[open],
   .market-copy,
   .call-scene,
   .report-paper > div,
@@ -835,7 +1016,7 @@ html:has(.market) {
     padding: 13px 10px;
     min-height: 70px;
   }
-  .market-copy ul {
+  .market-copy > ul {
     font-size: 13px;
   }
   .hero-actions {
@@ -863,7 +1044,7 @@ html:has(.market) {
   .market-header nav {
     gap: 14px;
   }
-  .market-copy p {
+  .market-copy > p {
     font-size: 17px;
   }
   .market-hero > .market-wrap {
@@ -928,7 +1109,7 @@ html:has(.market) {
     gap: 16px;
     font-size: 14px;
   }
-  .market-copy ul {
+  .market-copy > ul {
     flex-wrap: wrap;
     gap: 7px 11px;
     font-size: 12.5px;
@@ -966,7 +1147,7 @@ html:has(.market) {
   .market-copy {
     text-align: center;
   }
-  .market-copy :is(.market-kicker, ul, .hero-actions) {
+  .market-copy > :is(.market-kicker, ul, .hero-actions) {
     justify-content: center;
   }
   .market-copy h1 {
@@ -974,10 +1155,10 @@ html:has(.market) {
     margin: 18px auto 27px;
   }
   .market-copy em,
-  .market-copy p {
+  .market-copy > p {
     margin-inline: auto;
   }
-  .market-copy p {
+  .market-copy > p {
     max-width: 32em;
   }
   .hero-actions {
@@ -985,7 +1166,7 @@ html:has(.market) {
     gap: 22px;
     margin: 24px 0 17px;
   }
-  .market-copy ul {
+  .market-copy > ul {
     font-size: 14px;
     gap: 15px;
   }
@@ -1003,7 +1184,13 @@ html:has(.market) {
     bottom: -12%;
   }
   .market-steps ol {
-    gap: 25px;
+    gap: 14px;
+  }
+  .market-steps li {
+    padding: 17px;
+  }
+  .market-steps li > div {
+    gap: 12px;
   }
   .market-steps h3 {
     font-size: 19px;
@@ -1026,6 +1213,17 @@ html:has(.market) {
   .market footer .market-wrap {
     align-items: start;
     flex-direction: column;
+  }
+  .market footer .market-wrap {
+    position: relative;
+  }
+  .market footer nav {
+    margin: 0;
+  }
+  .back-top {
+    position: absolute;
+    top: -8px;
+    right: 0;
   }
   .topic-list > a {
     padding-inline: 12px;
@@ -1077,7 +1275,7 @@ html:has(.market) {
     font-size: clamp(44px, 12.5vw, 64px);
     margin-top: 14px;
   }
-  .market-copy p {
+  .market-copy > p {
     font-size: 16px;
     max-width: 25em;
     line-height: 1.48;
@@ -1086,11 +1284,11 @@ html:has(.market) {
     gap: 15px;
     font-size: 14px;
   }
-  .hero-actions a:last-child span {
-    height: 21px;
-    width: 21px;
+  .try-round span {
+    height: 24px;
+    width: 24px;
   }
-  .hero-actions a:last-child {
+  .try-round {
     gap: 5px;
   }
   .market-hero .sea-button {
@@ -1098,14 +1296,14 @@ html:has(.market) {
     gap: 7px;
     min-height: 47px;
   }
-  .market-copy ul {
+  .market-copy > ul {
     font-size: 12px;
     gap: 10px;
   }
-  .market-copy li {
+  .market-copy > ul li {
     gap: 3px;
   }
-  .market-copy li svg {
+  .market-copy > ul li svg {
     width: 13px;
   }
   .call-frame {
@@ -1207,7 +1405,8 @@ html:has(.market) {
   .report-options {
     gap: 6px;
   }
-  .report-options button {
+  .report-options button,
+  .topic-categories button {
     font-size: 13px;
     padding: 10px 11px;
   }
@@ -1222,6 +1421,18 @@ html:has(.market) {
   }
 }
 @media (max-width: 480px) {
+  .sample-meter {
+    display: none;
+  }
+  .topic-foot {
+    font-size: 13px;
+  }
+  .topic-categories {
+    gap: 6px;
+  }
+  .report-paper header {
+    gap: 10px;
+  }
   .call-label {
     font-size: 10px;
     padding: 0 8px;
@@ -1234,10 +1445,10 @@ html:has(.market) {
   .market-actions {
     gap: 6px;
   }
-  .market-copy p {
+  .market-copy > p {
     font-size: 15px;
   }
-  .market-copy ul {
+  .market-copy > ul {
     gap: 7px;
     font-size: 11px;
   }
@@ -1245,7 +1456,7 @@ html:has(.market) {
     gap: 9px;
     font-size: 13px;
   }
-  .hero-actions a:last-child span,
+  .try-round span,
   .topic-list > a > svg {
     display: none;
   }

@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  ArrowDown,
+  ArrowUp,
+  CalendarDays,
+  ChartNoAxesCombined,
   AudioLines,
   Check,
   ChevronDown,
@@ -22,7 +24,7 @@ import {
   Network,
   Plus,
   Search,
-  UsersRound,
+  UserRoundCheck,
   Video,
   X,
   Braces,
@@ -34,12 +36,13 @@ import {
 } from 'lucide-react';
 import { topics, durations } from '@/lib/model';
 import Brand from './Brand';
+import PracticeRound from './PracticeRound';
 import ThemeToggle from './ui/ThemeToggle';
 import '@/styles/landing.css';
 
 const links = [
-  ['How it works', 'how'],
   ['Topics', 'topics'],
+  ['How it works', 'how'],
   ['Feedback', 'feedback'],
   ['For interviewers', 'interviewers'],
   ['FAQ', 'faq'],
@@ -48,21 +51,55 @@ const signup = '/?role=student&register=1';
 const book = '/student-interview-booking';
 const featured = ['React', 'Python', 'System Design', 'SQL', 'Java Full Stack', 'HR Interview'];
 const ordered = [...featured, ...topics.filter((t) => !featured.includes(t))];
+const categories = [
+  [
+    'Development',
+    [
+      'React',
+      'Angular',
+      'Java Full Stack',
+      'Python Full Stack',
+      'MERN Stack',
+      'MEAN Stack',
+      'Spring Boot',
+      'Node.js',
+      'Django',
+      'FastAPI',
+      'Python',
+    ],
+  ],
+  ['Cloud & infrastructure', ['DevOps', 'AWS', 'Azure', 'Docker', 'Kubernetes', 'Networking']],
+  ['Data & AI', ['SQL', 'Oracle', 'MongoDB', 'Data Science', 'Machine Learning', 'AI']],
+  ['Testing & security', ['Cyber Security', 'Ethical Hacking', 'Testing', 'Automation Testing']],
+  ['Interview skills', ['HR Interview', 'Behavioral Interview', 'Communication Skills']],
+  ['Design & algorithms', ['System Design', 'DSA']],
+] as const;
+const aliases: Record<string, string> = {
+  DSA: 'data structures algorithms',
+  AI: 'artificial intelligence',
+  AWS: 'amazon web services',
+  'HR Interview': 'human resources',
+  'Behavioral Interview': 'behavioural',
+  React: 'reactjs',
+};
+function normalize(term: string) {
+  return term.toLowerCase().replace(/[\s.-]+/g, '');
+}
 const tracks = [
   {
-    title: 'Choose a topic',
-    text: 'Compare interviewer profiles and pick someone with experience in the skills you want to practice.',
-    Icon: UsersRound,
+    title: 'Pick your interviewer',
+    text: 'Choose a topic and compare approved profiles by skills and experience.',
+    Icon: UserRoundCheck,
   },
   {
     title: 'Meet one-on-one',
-    text: 'Request a time and session length. Once confirmed, join the call from your bookings and work through questions together.',
+    text: 'Choose a time and session length. Once confirmed, join the video call from your bookings.',
     Icon: Video,
   },
   {
-    title: 'Get a practice plan',
-    text: 'Read the interviewer’s notes, check your score out of ten and download your report to prepare for the next round.',
-    Icon: FileChartColumn,
+    title: 'Plan your next round',
+    text: 'Download your score and written feedback. Use the suggestions to guide your next practice session.',
+    Icon: ChartNoAxesCombined,
   },
 ];
 const reports = [
@@ -151,10 +188,22 @@ function TopicIcon({ topic }: { topic: string }) {
 function TopicBrowser() {
   const [expanded, setExpanded] = useState(false),
     [term, setTerm] = useState('');
+  const [category, setCategory] = useState('All');
   const search = useRef<HTMLInputElement>(null);
+  const group: readonly string[] | undefined = categories.find(
+    ([label]) => category === label
+  )?.[1];
   const results = expanded
-    ? ordered.filter((t) => t.toLowerCase().includes(term.trim().toLowerCase()))
+    ? ordered.filter(
+        (t) =>
+          (!group || group.includes(t)) &&
+          [t, aliases[t] || ''].some((value) => normalize(value).includes(normalize(term)))
+      )
     : featured;
+  function clear() {
+    setTerm('');
+    setCategory('All');
+  }
   return (
     <section className="market-wrap topic-block" id="topics" aria-labelledby="topic-title">
       <div className="market-heading">
@@ -165,7 +214,7 @@ function TopicBrowser() {
           aria-controls="topic-list"
           onClick={() => {
             setExpanded(!expanded);
-            setTerm('');
+            clear();
             if (!expanded)
               requestAnimationFrame(() => search.current?.focus({ preventScroll: true }));
           }}
@@ -175,24 +224,42 @@ function TopicBrowser() {
         </button>
       </div>
       {expanded && (
-        <div className="topic-search">
-          <Search size={20} />
-          <input
-            ref={search}
-            type="search"
-            value={term}
-            aria-label="Search interview topics"
-            placeholder="Search interview topics"
-            onChange={(e) => setTerm(e.target.value)}
-          />
-          <span aria-live="polite">
-            {results.length} of {topics.length}
-          </span>
+        <div className="topic-controls">
+          <div className="topic-search">
+            <Search size={20} />
+            <input
+              ref={search}
+              type="search"
+              value={term}
+              aria-label="Search interview topics"
+              placeholder="Search topics"
+              onChange={(e) => setTerm(e.target.value)}
+            />
+            <span aria-live="polite">
+              {results.length} of {topics.length}
+            </span>
+          </div>
+          <div className="topic-categories" role="group" aria-label="Filter by category">
+            {['All', ...categories.map(([name]) => name)].map((label) => (
+              <button
+                key={label}
+                aria-pressed={label === category}
+                onClick={() => setCategory(label)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <div className="topic-list" id="topic-list">
         {results.map((topic) => (
-          <Link prefetch={false} key={topic} href={book + '?topic=' + encodeURIComponent(topic)}>
+          <Link
+            prefetch={false}
+            key={topic}
+            href={book + '?topic=' + encodeURIComponent(topic)}
+            data-tone={ordered.indexOf(topic) % 6}
+          >
             <span aria-hidden="true">
               <TopicIcon topic={topic} />
             </span>
@@ -203,11 +270,11 @@ function TopicBrowser() {
       </div>
       {results.length === 0 && (
         <p role="status">
-          No topics match that search.{' '}
+          No topics match these filters.{' '}
           <button
             className="market-link"
             onClick={() => {
-              setTerm('');
+              clear();
               search.current?.focus();
             }}
           >
@@ -215,7 +282,9 @@ function TopicBrowser() {
           </button>
         </p>
       )}
-      <p className="topic-foot">Choose a topic to check interviewer availability after sign-in.</p>
+      <p className="topic-foot">
+        <CalendarDays size={16} /> Select a topic, then sign in to see available times.
+      </p>
     </section>
   );
 }
@@ -240,7 +309,14 @@ function ExampleCall() {
           <Clock3 /> 24:18
         </span>
         <div className="call-name">
-          <AudioLines /> Interviewer
+          <span className="audio-wave" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>{' '}
+          Interviewer
         </div>
         <div className="call-guest">
           <Image
@@ -274,8 +350,8 @@ function Report() {
         <span className="market-kicker">Personal feedback</span>
         <h2 id="feedback-title">Know what to practice next.</h2>
         <p>
-          See how a written assessment turns one answer into a specific exercise for your next
-          interview.
+          Pick a sample interview to see what the candidate did well and how they could improve
+          their answer.
         </p>
         <div className="report-options" role="group" aria-label="Choose a sample report">
           {reports.map(({ name }, i) => (
@@ -284,6 +360,13 @@ function Report() {
             </button>
           ))}
         </div>
+        <Link
+          prefetch={false}
+          className="market-link report-link"
+          href={book + '?topic=' + encodeURIComponent(report.name)}
+        >
+          Book a session on this topic <ArrowRight />
+        </Link>
       </div>
       <article className="report-paper" aria-live="polite">
         <header>
@@ -292,6 +375,11 @@ function Report() {
             Sample feedback
           </span>
           <strong>
+            <span className="sample-meter" aria-hidden="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} data-filled={i < report.score} />
+              ))}
+            </span>
             {report.score}
             <small>/10</small>
           </strong>
@@ -316,8 +404,32 @@ function Report() {
 }
 export default function Landing() {
   const [open, setOpen] = useState(false);
+  const [section, setSection] = useState('');
   const toggle = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const sections = links.map(([, id]) => document.getElementById(id));
+    function update() {
+      const nearEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+      // Tall screens can show several complete sections at the last scroll position.
+      if (nearEnd) {
+        const target = sections.find((el) => el?.id === window.location.hash.slice(1));
+        setSection(target && target.getBoundingClientRect().top >= 78 ? target.id : 'faq');
+        return;
+      }
+      const visible = sections.find((el) => el && el.getBoundingClientRect().bottom > 100);
+      setSection(visible && visible.getBoundingClientRect().top <= 100 ? visible.id : '');
+    }
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('hashchange', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('hashchange', update);
+    };
+  }, []);
   useEffect(() => {
     if (!open) return;
     navigation.current?.querySelector('a')?.focus({ preventScroll: true });
@@ -331,7 +443,7 @@ export default function Landing() {
     return () => document.removeEventListener('keydown', escape);
   }, [open]);
   return (
-    <div className="market">
+    <div className="market" id="top">
       <a href="#main" className="market-skip">
         Skip to content
       </a>
@@ -347,7 +459,12 @@ export default function Landing() {
           </Link>
           <nav ref={navigation} aria-label="Main" id="site-links" data-open={open}>
             {links.map(([name, id]) => (
-              <a key={id} onClick={() => setOpen(false)} href={'#' + id}>
+              <a
+                key={id}
+                aria-current={section === id ? 'location' : undefined}
+                onClick={() => setOpen(false)}
+                href={'#' + id}
+              >
                 {name}
               </a>
             ))}
@@ -393,19 +510,14 @@ export default function Landing() {
                 </em>
               </h1>
               <p>
-                Practice live with an industry professional. Get personal feedback and a clear plan
-                for your next interview.
+                Practice with an industry professional. Get a score out of 10, written feedback and
+                a plan for your next round.
               </p>
               <div className="hero-actions">
                 <Link prefetch={false} className="sea-button" href={book}>
                   Book a mock interview <ArrowRight size={19} />
                 </Link>
-                <a href="#how">
-                  <span>
-                    <ArrowDown size={16} />
-                  </span>
-                  How it works
-                </a>
+                <PracticeRound />
               </div>
               <ul>
                 <li>
@@ -434,8 +546,10 @@ export default function Landing() {
               {tracks.map(({ title, text, Icon }, i) => (
                 <li key={title}>
                   <div>
-                    <Icon />
-                    <span>0{i + 1}</span>
+                    <span className="step-icon">
+                      <Icon />
+                    </span>
+                    <span className="step-number">0{i + 1}</span>
                   </div>
                   <h3>{title}</h3>
                   <p>{text}</p>
@@ -464,6 +578,9 @@ export default function Landing() {
           <div>
             <span className="market-kicker">FAQ</span>
             <h2 id="faq-title">Common questions</h2>
+            <a className="market-link" href="#topics">
+              Find your topic <ArrowRight />
+            </a>
           </div>
           <div>
             {questions.map(([title, answer]) => (
@@ -494,6 +611,9 @@ export default function Landing() {
               Admin sign-in
             </Link>
           </nav>
+          <a className="back-top" href="#top" aria-label="Back to top">
+            <ArrowUp size={19} />
+          </a>
         </div>
       </footer>
     </div>
