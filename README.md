@@ -23,6 +23,17 @@ Start with `npm run dev` on port 4028 or `npm run build` and `npm start`. Check 
 
 Save the private recovery code displayed after registration or a successful reset in a password manager. The server stores a digest and never displays the existing code again. A user with a valid session and current password can replace the code in **Account → Account recovery**. To reset, select the matching account role and use **Forgot password?** with the account email, saved code and new password. A successful reset signs out all sessions and issues a replacement code. Recovery uses no email or third-party sender. Lost passwords cannot be reset without the saved code. The initial admin setup secret cannot be used for password recovery.
 
+## Booking notifications
+
+The app always saves in-app alerts. Booking email is optional and runs after the database commit. The server looks up the recipient from the booking and sends a separate message to each person. Demo accounts and reserved example domains are excluded. Messages show the topic, time in India and duration. Users sign in to see their private details. Saved-code password recovery is unchanged.
+
+1. In a private Apps Script project owned by the dedicated sender, install [Code.gs](integrations/rock-mail/Code.gs). Run `setup` once to authorize MailApp and create the signing key in Script Properties. The script does not need inbox access.
+2. Deploy the script as a web app executing as the owner. Allow access by anyone so Vercel can POST. Only a valid signed payload less than five minutes old can send mail. Never share the script project or the signing key.
+3. In Vercel Production only, set `ROCK_MAIL_WEBAPP` to the Google script deployment URL ending in `/exec` and `ROCK_MAIL_SECRET` to the matching private script property. Mark the key sensitive. Redeploy after changing environment variables. Removing either setting disables delivery.
+4. To check delivery, optionally set `ROCK_MAIL_TEST_TO` to an authorized real inbox in Production. An authenticated admin can POST an empty JSON object to `/api/v1/mail-test` once per ten minutes. The server ignores client-supplied recipients. This sends a sample without creating a booking. Confirm receipt in the destination mailbox.
+
+Delivery is best effort. The server retries a transient failure once using the same delivery ID. The script remembers accepted IDs for replay protection. Check application logs for delivery failures and the Apps Script execution dashboard for quota issues. Successful submission does not establish inbox placement. No historical bookings are emailed. Run `node tests/mail.mjs` for the offline sender and template checks.
+
 ## Verification
 
 Run `npm run type-check`, `npm run lint`, `npm run build` and `npm audit --omit=dev`. To exercise `node --env-file=.env.local tests/flows.mjs`, point the app and test at an empty disposable PostgreSQL database on 127.0.0.1 port 55471, set TEST_LOCAL_TOKEN to the local setup secret, and run the server on 127.0.0.1 port 4028. The test inserts synthetic accounts and modifies test interview dates. Never point the test rig at production.

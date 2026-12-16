@@ -95,6 +95,8 @@ try {
   console.log(
     'PASS login, duplicate registration, role checks, pending applications, one-time admin setup'
   );
+  await run('s', 'mail-test', {}, 403);
+  await run('i', 'mail-test', {}, 403);
   const me = await run('s', 'overview');
   assert.equal(me.people.length, 1);
   await run('o', 'resume/' + me.user.id, null, 404);

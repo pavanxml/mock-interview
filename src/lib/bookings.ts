@@ -36,8 +36,8 @@ export async function book(db: DB, user: Person, raw: unknown) {
   const plan = (await db.query('SELECT * FROM rock_settings WHERE id=1 FOR SHARE')).rows[0];
   const amount = plan.enabled && !user.demo ? (plan.price * a.minutes) / 10 : 0;
   ensure(a.amount === amount, 'The price changed. Refresh and review the new total.', 409);
-  await db.query(
-    `INSERT INTO rock_bookings(student,interviewer,topic,starts,minutes,amount,upi,payee) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+  const created = await db.query<{ id: string }>(
+    `INSERT INTO rock_bookings(student,interviewer,topic,starts,minutes,amount,upi,payee) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
     [
       user.id,
       a.id,
@@ -50,6 +50,7 @@ export async function book(db: DB, user: Person, raw: unknown) {
     ]
   );
   await notice(db, a.id, user.name + ' requested a ' + a.topic + ' interview.');
+  return { id: created.rows[0].id, action: 'request' as const };
 }
 function safeMeeting(value: string) {
   try {
@@ -203,6 +204,7 @@ export async function updateBooking(db: DB, user: Person, raw: unknown) {
       break;
     }
   }
+  return a;
 }
 export async function summary(db: DB, user: Person) {
   const admin = user.role === 'admin';

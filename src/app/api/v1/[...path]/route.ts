@@ -1,9 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { transaction, revokeSession, Problem, ensure } from '@/lib/database';
 import { current, cookieName, hash, limit, verify } from '@/lib/session';
 import { login, register, account, resetPassword, newRecoveryCode } from '@/lib/accounts';
 import { book, updateBooking, summary } from '@/lib/bookings';
+import {
+  type BookingEvent,
+  sendBookingMail,
+  sendMail,
+  composeMail,
+  deliverable,
+  mailConfig,
+} from '@/lib/booking-mail';
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
 type Context = { params: Promise<{ path: string[] }> };
@@ -79,7 +87,21 @@ async function handle(req: NextRequest, ctx: Context) {
       if (token) await revokeSession(hash(token));
       return sessionResponse('');
     }
-    return await transaction(async (db) => {
+    if (op === 'mail-test') {
+      const operator = await transaction((db) => current(db, token));
+      ensure(operator?.role === 'admin', 'Admin access required.', 403);
+      const to = process.env.ROCK_MAIL_TEST_TO?.trim();
+      ensure(mailConfig() && to && deliverable(to), 'Email test is not configured.', 503);
+      await limit('mail-test:' + operator.id, 1);
+      ensure(
+        await sendMail(to, composeMail('test', 'student')),
+        'Email service did not acknowledge the test.',
+        502
+      );
+      return json({ success: true });
+    }
+    let mail: BookingEvent | undefined;
+    const response = await transaction(async (db) => {
       if (op === 'login') {
         const value = await login(db, body);
         if (token) await db.query('DELETE FROM rock_sessions WHERE digest=$1', [hash(token)]);
@@ -109,11 +131,22 @@ async function handle(req: NextRequest, ctx: Context) {
         ensure(await verify(password, row.password), 'Check your current password.');
         return json({ recoveryCode: await newRecoveryCode(db, u.id) });
       }
-      if (op === 'book') await book(db, u, body);
-      else if (op === 'booking') await updateBooking(db, u, body);
+      if (op === 'book') mail = await book(db, u, body);
+      else if (op === 'booking') mail = await updateBooking(db, u, body);
       else await account(db, u, op, body, token);
       return json({ success: true });
     });
+    if (mail && mailConfig()) {
+      const event = mail;
+      after(async () => {
+        try {
+          await sendBookingMail(event);
+        } catch {
+          console.error('Rock Interviews mail job failed', event.action);
+        }
+      });
+    }
+    return response;
   } catch (e) {
     if (e instanceof Problem) return json({ message: e.message }, e.status);
     if (e instanceof z.ZodError)
