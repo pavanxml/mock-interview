@@ -73,6 +73,8 @@ export function mailConfig() {
 export function deliverable(email: string) {
   return (
     z.string().email().max(254).safeParse(email).success &&
+    // This sign-in alias does not identify a verified notification mailbox.
+    email.toLowerCase() !== 'admin@gmail.com' &&
     !/(?:@|\.)(?:localhost|test|invalid|example|local|example\.(?:net|org|com))$/i.test(email)
   );
 }

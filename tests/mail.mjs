@@ -37,6 +37,9 @@ vm.runInContext(readFileSync('integrations/rock-mail/Code.gs', 'utf8'), script);
 script.setup();
 config.ROCK_MAIL_SECRET = props.get('ROCK_MAIL_SECRET');
 const post = (payload) => script.doPost({ postData: { contents: JSON.stringify(payload) } });
+const responseUrl = 'https://script.googleusercontent.com/macros/echo?mock=mail';
+const confirmations = new Map();
+const errors = [];
 let last,
   drop = false;
 const session = {
@@ -55,12 +58,22 @@ function compile(path, deps = {}) {
   const exports = {};
   vm.runInNewContext(js, {
     exports,
-    console,
+    console: { error: (...args) => errors.push(args) },
     process: { env: config },
     URL,
     setTimeout,
     AbortSignal,
     fetch: async (url, request) => {
+      if (confirmations.has(url)) {
+        assert.equal(request.redirect, 'error');
+        assert.equal(request.body, undefined, 'never forward the signed message to the redirect');
+        assert.equal(request.method ?? 'GET', 'GET');
+        const result = confirmations.get(url);
+        confirmations.delete(url);
+        return Response.json(result);
+      }
+      assert.equal(request.redirect, 'manual');
+      assert.equal(request.method, 'POST');
       assert.equal(url, config.ROCK_MAIL_WEBAPP);
       last = JSON.parse(request.body);
       const result = post(last);
@@ -68,7 +81,9 @@ function compile(path, deps = {}) {
         drop = false;
         throw Error('Simulate lost acknowledgement');
       }
-      return Response.json(result);
+      const redirect = responseUrl + '&id=' + randomUUID();
+      confirmations.set(redirect, result);
+      return Response.redirect(redirect, 302);
     },
     require: (key) => deps[key] ?? native(key),
   });
@@ -79,8 +94,12 @@ const mail = compile('src/lib/booking-mail.ts', {
   './database': { transaction: async (fn) => fn({ query: async () => ({ rows: [session] }) }) },
 });
 const message = mail.composeMail('test', 'student');
+assert.equal(message.subject, 'Rock Interviews | Booking email test');
+assert.match(message.text, /No interview has been booked/);
+assert.match(message.html, /https:\/\/rock-interviews\.vercel\.app\/student-dashboard\?tab=overview/);
 for (const address of [
   'admin@rockinterviews.example',
+  'Admin@Gmail.com',
   'demo@example.com',
   'one@example.org',
   'test@local.invalid',
@@ -141,6 +160,8 @@ for (const [action, roles] of Object.entries({
     assert.doesNotMatch(m.htmlBody, /meet\.google\.com|@unit\.invalid\.dev/);
   }
 }
+assert.deepEqual(errors, [], 'all simultaneous sends must be acknowledged separately');
+assert.equal(confirmations.size, 0);
 session.amount = 150;
 await mail.sendBookingMail({ id: randomUUID(), action: 'accept' });
 assert.match(inbox.at(-1).body, /payment/);
